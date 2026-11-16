@@ -672,7 +672,7 @@ describe("direct session tools", () => {
     const all = await read.execute({ sessionID: session.id, mode: "message", message: 14 }, execution());
     expect(all.content).toContain("An unrelated assistant text part.");
     expect(all.content).toContain("BEGIN_MARKER-");
-    for (const message of ["#14", "msg_fixture_14"]) {
+    for (const message of ["#14", "14", "msg_fixture_14"]) {
       const result = await read.execute({ sessionID: session.id, mode: "message", message, part: 1, offset: 12_000 }, execution());
       expect(result.metadata.message).toBe(14);
       expect(result.content).toContain("offset 12000");

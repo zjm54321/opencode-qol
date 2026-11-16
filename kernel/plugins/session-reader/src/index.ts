@@ -127,7 +127,7 @@ export function createSessionReaderPlugin(options: { nativeTimeoutMs?: number } 
             const numbered = loaded.messages.map((message, index) => ({ message, number: index + 1 }));
             const finish = (content: string, extra: Record<string, unknown>) => toolResult(truncate(`${heading}\n\n${content}`, input.maxChars), { ...metadata, ...extra });
             if (input.mode === "message") {
-              const number = typeof input.message === "number" ? input.message : /^#[1-9]\d*$/.test(input.message!) ? Number(input.message!.slice(1)) : undefined;
+              const number = typeof input.message === "number" ? input.message : /^#?[1-9]\d*$/.test(input.message!) ? Number(input.message!.replace("#", "")) : undefined;
               const entry = number === undefined ? numbered.find(row => (row.message.id ?? row.message.info?.id) === input.message) : numbered[number - 1];
               if (!entry) return finish(`Message not found: ${input.message}. This history has ${numbered.length} messages.`, { count: 0 });
               return finish(renderMessagePage(entry, { sessionID: input.sessionID, part: input.part, offset: input.offset, maxChars, callMaxChars: input.maxChars }), { count: 1, message: entry.number });

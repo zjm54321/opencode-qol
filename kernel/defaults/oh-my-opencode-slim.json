@@ -175,7 +175,7 @@
       "orchestrator": {
         "model": [
           { "id": "anthropic/claude-opus-5-5", "variant": "high" },
-          { "id": "google/gemini-4-argon", "variant": "high" },
+          { "id": "google/gemini-4-neon", "variant": "high" },
           { "id": "anthropic/claude-fable-5-1", "variant": "high" },
           { "id": "openrouter/z-ai/glm-5.3", "variant": "high" }
         ],
@@ -243,7 +243,7 @@
       "designer": {
         "model": [
           { "id": "anthropic/claude-opus-5-5", "variant": "high" },
-          { "id": "google/gemini-4-argon", "variant": "high" },
+          { "id": "google/gemini-4-neon", "variant": "high" },
           { "id": "openrouter/moonshotai/kimi-k3.1-pro", "variant": "high" },
           { "id": "openrouter/qwen/qwen-3.8-max", "variant": "high" },
           { "id": "google/gemini-3.8-flash", "variant": "high" }
@@ -424,7 +424,7 @@
           "variant": "max"
         },
         "beta": {
-          "model": "google/gemini-4-argon",
+          "model": "google/gemini-4-neon",
           "variant": "high"
         },
         "gamma": {
@@ -441,7 +441,7 @@
         },
         "beta": {
           "model": [
-            { "id": "google/gemini-4-argon", "variant": "high" },
+            { "id": "google/gemini-4-neon", "variant": "high" },
             { "id": "openrouter/moonshotai/kimi-k3.1-pro", "variant": "max" }
           ]
         },

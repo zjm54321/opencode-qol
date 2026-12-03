@@ -1,5 +1,5 @@
 {
-  "$schema": "https://unpkg.com/oh-my-opencode-slim@3.0.7/oh-my-opencode-slim.schema.json",
+  "$schema": "https://unpkg.com/oh-my-opencode-slim@3.0.8/oh-my-opencode-slim.schema.json",
   "autoUpdate": false,
   "presets": {
     "free": {
@@ -26,7 +26,10 @@
           "!simplify",
           "!humanizer-zh",
           "!humanizer",
-          "!writing-clearly-and-concisely"
+          "!writing-clearly-and-concisely",
+          "!shuorenhua",
+          "!output-presentation",
+          "!doc-toolchain"
         ],
         "mcps": ["codegraph", "nixos"]
       },
@@ -82,7 +85,10 @@
           "!simplify",
           "!humanizer-zh",
           "!humanizer",
-          "!writing-clearly-and-concisely"
+          "!writing-clearly-and-concisely",
+          "!shuorenhua",
+          "!output-presentation",
+          "!doc-toolchain"
         ],
         "mcps": [
           "codegraph",
@@ -90,7 +96,7 @@
         ]
       },
       "oracle": {
-        "model": "openai/gpt-6-astra",
+        "model": "openai/gpt-6.2-astra",
         "variant": "max",
         "skills": [
           "web-perf",
@@ -130,7 +136,7 @@
         ]
       },
       "fixer": {
-        "model": "openai/gpt-6.1-sol",
+        "model": "openai/gpt-6.2-sol",
         "variant": "xhigh",
         "skills": [
           "python-code-style",
@@ -145,7 +151,7 @@
         ]
       },
       "council": {
-        "model": "openai/gpt-6.1-sol",
+        "model": "openai/gpt-6.2-sol",
         "variant": "max",
         "mcps": [
           "codegraph"
@@ -189,7 +195,10 @@
           "!simplify",
           "!humanizer-zh",
           "!humanizer",
-          "!writing-clearly-and-concisely"
+          "!writing-clearly-and-concisely",
+          "!shuorenhua",
+          "!output-presentation",
+          "!doc-toolchain"
         ],
         "mcps": [
           "codegraph",
@@ -198,7 +207,7 @@
       },
       "oracle": {
         "model": [
-          { "id": "openai/gpt-6-astra", "variant": "max" },
+          { "id": "openai/gpt-6.2-astra", "variant": "max" },
           { "id": "anthropic/claude-opus-5-5", "variant": "max" },
           { "id": "openrouter/z-ai/glm-5.3", "variant": "max" }
         ],
@@ -251,7 +260,7 @@
       },
       "fixer": {
         "model": [
-          { "id": "openai/gpt-6.1-sol", "variant": "xhigh" },
+          { "id": "openai/gpt-6.2-sol", "variant": "xhigh" },
           { "id": "openrouter/deepseek/deepseek-v4.1-flash", "variant": "high" },
           { "id": "openrouter/z-ai/glm-5.3", "variant": "high" },
           { "id": "anthropic/claude-opus-5-5", "variant": "high" }
@@ -270,7 +279,7 @@
       },
       "council": {
         "model": [
-          { "id": "openai/gpt-6.1-sol", "variant": "max" },
+          { "id": "openai/gpt-6.2-sol", "variant": "max" },
           { "id": "anthropic/claude-opus-5-5", "variant": "high" },
           { "id": "google/gemini-3.8-flash", "variant": "high" }
         ],
@@ -298,7 +307,7 @@
     "openai": {
       "marketplace": { "agents": ["alvin/documenter"] },
       "orchestrator": {
-        "model": "openai/gpt-6.1-sol",
+        "model": "openai/gpt-6.2-sol",
         "variant": "xhigh",
         "skills": [
           "*",
@@ -316,7 +325,10 @@
           "!simplify",
           "!humanizer-zh",
           "!humanizer",
-          "!writing-clearly-and-concisely"
+          "!writing-clearly-and-concisely",
+          "!shuorenhua",
+          "!output-presentation",
+          "!doc-toolchain"
         ],
         "mcps": [
           "codegraph",
@@ -324,7 +336,7 @@
         ]
       },
       "oracle": {
-        "model": "openai/gpt-6-astra",
+        "model": "openai/gpt-6.2-astra",
         "variant": "max",
         "skills": [
           "web-perf",
@@ -351,7 +363,7 @@
         ]
       },
       "designer": {
-        "model": "openai/gpt-6.1-sol",
+        "model": "openai/gpt-6.2-sol",
         "variant": "high",
         "skills": [
           "ui-ux-pro-max",
@@ -364,7 +376,7 @@
         ]
       },
       "fixer": {
-        "model": "openai/gpt-6.1-sol",
+        "model": "openai/gpt-6.2-sol",
         "variant": "xhigh",
         "skills": [
           "python-code-style",
@@ -379,7 +391,7 @@
         ]
       },
       "council": {
-        "model": "openai/gpt-6.1-sol",
+        "model": "openai/gpt-6.2-sol",
         "variant": "max",
         "mcps": [
           "codegraph"
@@ -408,7 +420,7 @@
       },
       "default": {
         "alpha": {
-          "model": "openai/gpt-6-astra",
+          "model": "openai/gpt-6.2-astra",
           "variant": "max"
         },
         "beta": {
@@ -423,7 +435,7 @@
       "default_with_fallback": {
         "alpha": {
           "model": [
-            { "id": "openai/gpt-6-astra", "variant": "max" },
+            { "id": "openai/gpt-6.2-astra", "variant": "max" },
             { "id": "openrouter/deepseek/deepseek-v4.1-flash", "variant": "max" }
           ]
         },
@@ -442,7 +454,7 @@
       },
       "openai": {
         "alpha": {
-          "model": "openai/gpt-6-astra",
+          "model": "openai/gpt-6.2-astra",
           "variant": "max"
         }
       }
@@ -469,7 +481,10 @@
         "!simplify",
         "!humanizer-zh",
         "!humanizer",
-        "!writing-clearly-and-concisely"
+        "!writing-clearly-and-concisely",
+        "!shuorenhua",
+        "!output-presentation",
+        "!doc-toolchain"
       ],
       "mcps": [
         "codegraph",
@@ -537,6 +552,137 @@
       "mcps": [
         "codegraph"
       ]
+    },
+    "ideator": {
+      "description": "发散：从多个角度产出候选想法，写清怎么起作用和前提；不评判、不调研",
+      "model": [
+        { "id": "anthropic/claude-opus-5-5", "variant": "high" }
+      ],
+      "permission": {
+        "edit": "deny",
+        "bash": "deny",
+        "webfetch": "deny",
+        "websearch": "deny"
+      },
+      "mcps": [],
+      "skills": []
+    },
+    "scout": {
+      "description": "调研：查先例、数据、论文和产品，交带链接的支持和反对证据；不下结论",
+      "model": [
+        { "id": "openai/gpt-6-luna", "variant": "xhigh" }
+      ],
+      "permission": {
+        "edit": "deny",
+        "bash": "allow",
+        "webfetch": "allow",
+        "websearch": "allow"
+      },
+      "mcps": [
+        "context7",
+        "gh_grep"
+      ],
+      "skills": [
+        "customer-research"
+      ]
+    },
+    "red-team": {
+      "description": "挑战：最强复述、最有力反驳、失败信号和事前验尸；不迎合",
+      "model": [
+        { "id": "openai/gpt-6.2-astra", "variant": "max" }
+      ],
+      "permission": {
+        "edit": "deny",
+        "bash": "deny",
+        "webfetch": "deny",
+        "websearch": "deny"
+      },
+      "mcps": [],
+      "skills": []
+    },
+    "doc-researcher": {
+      "description": "资料：收集带来源的事实、数字和引文清单，标出缺口；不写正文",
+      "model": [
+        { "id": "openai/gpt-6-luna", "variant": "xhigh" }
+      ],
+      "permission": {
+        "edit": "deny",
+        "bash": "allow",
+        "webfetch": "allow",
+        "websearch": "allow"
+      },
+      "mcps": [
+        "context7",
+        "gh_grep"
+      ],
+      "skills": []
+    },
+    "drafter": {
+      "description": "执笔：按大纲和资料写中英文稿，标出缺证据处，中文去 AI 味",
+      "model": [
+        { "id": "anthropic/claude-opus-5-5", "variant": "high" }
+      ],
+      "permission": {
+        "edit": "allow",
+        "bash": "deny",
+        "webfetch": "deny",
+        "websearch": "deny"
+      },
+      "mcps": [],
+      "skills": [
+        "shuorenhua",
+        "humanizer-zh",
+        "humanizer",
+        "writing-clearly-and-concisely"
+      ]
+    },
+    "fact-checker": {
+      "description": "核查：逐条核对事实、数字、引文和参考文献，只报问题不改稿",
+      "model": [
+        { "id": "openai/gpt-6.2-astra", "variant": "high" }
+      ],
+      "permission": {
+        "edit": "deny",
+        "bash": "allow",
+        "webfetch": "allow",
+        "websearch": "allow"
+      },
+      "mcps": [
+        "context7"
+      ],
+      "skills": []
+    },
+    "stylist": {
+      "description": "样式：定配色、字体、版式和配图，出视觉方案并复审渲染页面；不改内容、不编译",
+      "model": [
+        { "id": "anthropic/claude-opus-5-5", "variant": "high" }
+      ],
+      "permission": {
+        "edit": "allow",
+        "bash": "deny",
+        "webfetch": "deny",
+        "websearch": "deny"
+      },
+      "mcps": [],
+      "skills": [
+        "image-generation"
+      ]
+    },
+    "typesetter": {
+      "description": "排版：生成 docx/pptx/PDF/LaTeX，编译并渲染页面逐页自查",
+      "model": [
+        { "id": "openai/gpt-6.2-sol", "variant": "high" }
+      ],
+      "permission": {
+        "edit": "allow",
+        "bash": "allow",
+        "webfetch": "deny",
+        "websearch": "deny"
+      },
+      "mcps": [],
+      "skills": [
+        "doc-toolchain"
+      ]
     }
   },
   "companion": {
@@ -544,11 +690,6 @@
   },
   "multiplexer": {
     "type": "none"
-  },
-  "backgroundJobs": {
-    "orchestratorWake": {
-      "enabled": false
-    }
   },
   "fallback": {
     "enabled": true,

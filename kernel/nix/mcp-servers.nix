@@ -4,8 +4,8 @@ let
     type = "github";
     owner = "NixOS";
     repo = "nixpkgs";
-    rev = "e126e9e73c335158ff8279ac14d5f4afec153716";
-    narHash = "sha256-PqJ89Z/qwQa2fB2C0j/GjiviARAtBzVPDUxnbIY6EPA=";
+    rev = "e21fec321d73511849707a7585e4ea155ee4bf40";
+    narHash = "sha256-ySrWnmZB5UsZTYGHHnBjllT05O5iFjElCRS+mabtfP0=";
   });
   tools = import toolsSource { inherit (pkgs.stdenv.hostPlatform) system; };
   inherit (tools) lib;

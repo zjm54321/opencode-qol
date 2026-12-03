@@ -5,7 +5,7 @@ description: "Prompting reference for image generation and precise edits through
 
 # Image Prompting and Edits
 
-This is a prompting reference adapted from OpenAI's image skill. Follow the parent `image-generation` skill for model selection, native tool inputs, output paths, and background completion. Execution uses `experimental_image_generate`.
+This is a prompting reference adapted from OpenAI's image skill. Follow the parent `image-generation` skill for model selection, native tool inputs, output paths, and background completion. Execution uses `generate_image`.
 
 ## Shape the request
 

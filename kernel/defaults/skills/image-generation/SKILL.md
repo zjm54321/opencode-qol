@@ -5,7 +5,7 @@ description: "Create or edit images with OpenCode's native image tool. Use for u
 
 # Native Image Generation
 
-Use OpenCode's `experimental_image_generate` for execution. This skill adds prompting and reference-image guidance; model discovery, authentication, generation, and background jobs belong to OpenCode.
+Use OpenCode's `generate_image` for execution. This skill adds prompting and reference-image guidance; model discovery, authentication, generation, and background jobs belong to OpenCode.
 
 ## Establish the image request
 

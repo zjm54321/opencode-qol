@@ -6,7 +6,55 @@
     "plan": { "disabled": true },
     "build": { "disabled": true },
     "general": { "disabled": true },
-    "explore": { "disabled": true }
+    "explore": { "disabled": true },
+    "orchestrator": {
+      "permissions": [
+        { "action": "subagent", "resource": "*", "effect": "deny" },
+        { "action": "subagent", "resource": "explorer", "effect": "allow" },
+        { "action": "subagent", "resource": "oracle", "effect": "allow" },
+        { "action": "subagent", "resource": "fixer", "effect": "allow" },
+        { "action": "subagent", "resource": "designer", "effect": "allow" },
+        { "action": "subagent", "resource": "council", "effect": "allow" },
+        { "action": "subagent", "resource": "documenter", "effect": "allow" },
+        { "action": "subagent", "resource": "validator", "effect": "allow" },
+        { "action": "subagent", "resource": "councillor-alpha", "effect": "allow" },
+        { "action": "subagent", "resource": "councillor-beta", "effect": "allow" },
+        { "action": "subagent", "resource": "councillor-gamma", "effect": "allow" }
+      ]
+    },
+    "brainstorm": {
+      "mode": "primary",
+      "description": "头脑风暴与调研：澄清问题、发散、查证、挑战，收敛成可行动的建议",
+      "permissions": [
+        { "action": "subagent", "resource": "*", "effect": "deny" },
+        { "action": "subagent", "resource": "ideator", "effect": "allow" },
+        { "action": "subagent", "resource": "scout", "effect": "allow" },
+        { "action": "subagent", "resource": "red-team", "effect": "allow" },
+        { "action": "skill", "resource": "*", "effect": "deny" },
+        { "action": "skill", "resource": "grill-me", "effect": "allow" },
+        { "action": "skill", "resource": "grilling", "effect": "allow" },
+        { "action": "skill", "resource": "deanchor", "effect": "allow" }
+      ]
+    },
+    "scribe": {
+      "mode": "primary",
+      "description": "文书主笔：报告、论文、方案、邮件、PPT、LaTeX，中英文",
+      "permissions": [
+        { "action": "subagent", "resource": "*", "effect": "deny" },
+        { "action": "subagent", "resource": "doc-researcher", "effect": "allow" },
+        { "action": "subagent", "resource": "drafter", "effect": "allow" },
+        { "action": "subagent", "resource": "fact-checker", "effect": "allow" },
+        { "action": "subagent", "resource": "stylist", "effect": "allow" },
+        { "action": "subagent", "resource": "typesetter", "effect": "allow" },
+        { "action": "skill", "resource": "*", "effect": "deny" },
+        { "action": "skill", "resource": "shuorenhua", "effect": "allow" },
+        { "action": "skill", "resource": "humanizer-zh", "effect": "allow" },
+        { "action": "skill", "resource": "humanizer", "effect": "allow" },
+        { "action": "skill", "resource": "writing-clearly-and-concisely", "effect": "allow" },
+        { "action": "skill", "resource": "deanchor", "effect": "allow" },
+        { "action": "skill", "resource": "output-presentation", "effect": "allow" }
+      ]
+    }
   },
   "update": "disable",
   "permission": {

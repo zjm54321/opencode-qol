@@ -1,6 +1,6 @@
 # Sample prompts (copy/paste)
 
-Adapted from OpenAI's imagegen skill for OpenCode's native `experimental_image_generate` tool. Examples describe prompts, not additional tool arguments.
+Adapted from OpenAI's imagegen skill for OpenCode's native `generate_image` tool. Examples describe prompts, not additional tool arguments.
 
 Use these as starting points. They are intentionally complete prompt recipes, not the default amount of augmentation to add to every user request.
 

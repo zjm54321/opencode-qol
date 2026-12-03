@@ -1,6 +1,6 @@
 # Native Image Settings Reference
 
-Adapted from OpenAI's image API reference for OpenCode 2.2.5. Execution uses `experimental_image_generate`; provider endpoints and request encoding are handled by OpenCode, not by the agent.
+Adapted from OpenAI's image API reference for OpenCode 2.2.5. Execution uses `generate_image`; provider endpoints and request encoding are handled by OpenCode, not by the agent.
 
 ## Tool inputs
 

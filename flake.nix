@@ -2,7 +2,7 @@
   description = "OpenCode Solution: pinned OpenCode with built-in quality-of-life plugins";
 
   inputs = {
-    opencode.url = "github:anomalyco/opencode/v2.2.5";
+    opencode.url = "github:anomalyco/opencode/v2.4.4";
     nixpkgs.follows = "opencode/nixpkgs";
     ghostty-src = {
       url = "github:ghostty-org/ghostty/ab0b9da9e88fcb4b0533a1854e84628f663930af";
@@ -66,18 +66,26 @@
       url = "github:obra/the-elements-of-style";
       flake = false;
     };
+    shuorenhua = {
+      url = "github:MrGeDiao/shuorenhua/v2.8.0";
+      flake = false;
+    };
+    secretary-skills = {
+      url = "github:zjm54321/secretary-skills";
+      flake = false;
+    };
 
     # MCP servers fixed package set & vendor upstreams
     mcp-nixpkgs = {
-      url = "github:NixOS/nixpkgs/e126e9e73c335158ff8279ac14d5f4afec153716";
+      url = "github:NixOS/nixpkgs/e21fec321d73511849707a7585e4ea155ee4bf40";
       flake = false;
     };
     oh-my-opencode-slim-src = {
-      url = "github:alvinunreal/oh-my-opencode-slim/v3.0.7";
+      url = "github:alvinunreal/oh-my-opencode-slim/v3.0.8";
       flake = false;
     };
     billion-context-src = {
-      url = "github:ranxianglei/billion-context/v0.1.212";
+      url = "github:ranxianglei/billion-context/v0.1.218";
       flake = false;
     };
   };
@@ -110,7 +118,9 @@
           better-icons
           humanizer-zh
           humanizer
-          the-elements-of-style;
+          the-elements-of-style
+          shuorenhua
+          secretary-skills;
       };
       package = import ./kernel/nix/package.nix {
         inherit pkgs opencode pluginNodeModules skillInputs;

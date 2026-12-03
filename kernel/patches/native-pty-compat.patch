@@ -3,50 +3,37 @@
 # 模块: packages/core/src/persistent-pty/daemon.ts, packages/core/src/persistent-pty/index.ts, packages/schema/src/persistent-pty.ts
 #
 # 【改动内容】
-# 1. 协议升版：将 OpenCode Persistent PTY 通信协议从 Version 7 升级至 Version 8。
-# 2. 协议载荷扩充：WireTerminal 与 WireResponse 扩充 tool 元数据、created_at 时间戳、exit_signal、
-#    killed、timed_out、termination_error 字段以及 replay 游标回放能力。
-# 3. Schema 容错修复：针对 PersistentPty.Info 中的 exitSignal 字段，由原本不可为 undefined 的结构修复为
-#    Schema.optionalKey(Schema.UndefinedOr(Schema.NullOr(Schema.String)))，并在 toInfo 序列化时避免
-#    向对象注入 undefined 键。
-#
-# 【存在理由】
-# 1. OpenCode 原生的 PTY 守护进程设计仅针对基础交互终端，无法承载作为高级 Agent 工具调用时所必需的
-#    状态追踪（如超时杀进程、退出信号识别、输出流历史游标重放）。
-# 2. 上游 Effect Schema 校验对反序列化参数极其严苛，在终端仍处于运行态而 exitSignal 缺省（undefined）时，
-#    原版代码会直接触发 400 SchemaParseError，导致终端接口全面瘫痪。
-#
-# 【保障机制】
-# 与 Rust 原生编译的 opencode-pty 守护进程（基于 native-pty-daemon.patch）形成严格的协议闭环，提供
-# 真正的工具生命周期保留能力和零异常的终端操作。
+# 1. 协议升版：将 OpenCode v2.4.4 Persistent PTY 通信协议从 Version 9 升级至 Version 10。
+# 2. 协议载荷扩充：ProcessInfo 扩充 tool 元数据、killed、timed_out、termination_error 字段；
+#    WireResponse 补充独立 replay 响应；PersistentPty 服务暴露 write、replay 与 stop 桥接。
+# 3. 复用 v2.4.4 原生字段：started_at 直接映射至 createdAt，lifecycle.signal 直接映射至 exitSignal；
+#    保留 retainOnExit 退出不自动清理语义与 Schema 容错。
 # ==============================================================================
 diff --git a/packages/core/src/persistent-pty/daemon.ts b/packages/core/src/persistent-pty/daemon.ts
-index 50d2284..b9ad390 100644
+index 9ef2662..5890bb3 100644
 --- a/packages/core/src/persistent-pty/daemon.ts
 +++ b/packages/core/src/persistent-pty/daemon.ts
-@@ -6,7 +6,7 @@ import { Cause, Data, Duration, Effect, Schema, Semaphore } from "effect"
+@@ -5,7 +5,7 @@ import path from "node:path"
+ import { Cause, Data, Duration, Effect, Schema, Semaphore } from "effect"
  import type { Handoff } from "@opencode/schema/persistent-pty"
- import { Session } from "@opencode/schema/session"
  
--const ProtocolVersion = 7
-+const ProtocolVersion = 8
+-const ProtocolVersion = 9
++const ProtocolVersion = 10
  const MaxFrameBytes = 8 * 1024 * 1024
  
  const Lifecycle = Schema.Union([
-@@ -16,6 +16,12 @@ const Lifecycle = Schema.Union([
- ])
+@@ -37,6 +37,10 @@ const PipeInfo = Schema.Struct({
+ })
  
- export const WireTerminal = Schema.Struct({
-+  tool: Schema.NullOr(Schema.Record(Schema.String, Schema.Unknown)),
-+  created_at: Schema.Number,
-+  exit_signal: Schema.NullOr(Schema.String),
-+  killed: Schema.Boolean,
-+  timed_out: Schema.Boolean,
+ export const ProcessInfo = Schema.Struct({
++  tool: Schema.optionalKey(Schema.NullOr(Schema.Record(Schema.String, Schema.Unknown))),
++  killed: Schema.optionalKey(Schema.Boolean),
++  timed_out: Schema.optionalKey(Schema.Boolean),
 +  termination_error: Schema.optionalKey(Schema.NullOr(Schema.String)),
    id: Schema.Number,
+   mode: Schema.Literals(["pty", "pipe"]),
    pid: Schema.NullOr(Schema.Number),
-   title: Schema.String,
-@@ -43,6 +49,14 @@ const Registration = Schema.Struct({
+@@ -66,6 +70,14 @@ const Registration = Schema.Struct({
  type Registration = typeof Registration.Type
  
  export const WireResponse = Schema.Union([
@@ -62,27 +49,34 @@ index 50d2284..b9ad390 100644
      type: Schema.Literal("pong"),
      instance_id: Schema.String,
 diff --git a/packages/core/src/persistent-pty/index.ts b/packages/core/src/persistent-pty/index.ts
-index 22f3881..a638f18 100644
+index dab9499..596c364 100644
 --- a/packages/core/src/persistent-pty/index.ts
 +++ b/packages/core/src/persistent-pty/index.ts
-@@ -89,6 +89,7 @@ export interface Interface {
+@@ -138,8 +138,14 @@ export interface Interface {
        readonly env: Readonly<Record<string, string>>
        readonly cols?: number
        readonly rows?: number
 +      readonly tool?: Readonly<Record<string, unknown>>
      },
    ) => Effect.Effect<Info, InvalidCwdError | UnavailableError>
-   readonly write: (
-@@ -120,6 +121,8 @@ export interface Interface {
-     title: string | null,
-   ) => Effect.Effect<Info, NotFoundError | UnsupportedError | UnavailableError>
++  readonly write: (
++    id: Pty.ID,
++    data: Uint8Array | string,
++    attachmentID?: string,
++  ) => Effect.Effect<void, NotFoundError | UnavailableError>
+   readonly resize: (
+     id: Pty.ID,
+     cols: number,
+@@ -161,6 +167,8 @@ export interface Interface {
+   ) => Effect.Effect<void, NotFoundError | UnavailableError>
+   readonly rename: (id: Pty.ID, title: string | null) => Effect.Effect<Info, NotFoundError | UnavailableError>
    readonly snapshot: (id: Pty.ID) => Effect.Effect<Snapshot, NotFoundError | UnavailableError>
 +  readonly replay: (id: Pty.ID, byteOffset?: number) => Effect.Effect<Attachment["replay"], NotFoundError | UnavailableError>
 +  readonly stop: (id: Pty.ID) => Effect.Effect<void, NotFoundError | UnavailableError>
    readonly read: (sessionID: Session.ID, lines?: number) => Effect.Effect<ReadResult | null, UnavailableError>
    readonly remove: (id: Pty.ID) => Effect.Effect<void, NotFoundError | UnavailableError>
    readonly shutdown: () => Effect.Effect<void, UnavailableError>
-@@ -202,6 +205,7 @@ const makeLayer = (options: Options = {}) =>
+@@ -254,6 +262,7 @@ const makeLayer = (options: Options = {}) =>
              env: input.env,
              cols: input.cols ?? 80,
              rows: input.rows ?? 24,
@@ -90,7 +84,20 @@ index 22f3881..a638f18 100644
            },
            true,
          )
-@@ -294,6 +298,25 @@ const makeLayer = (options: Options = {}) =>
+@@ -272,6 +281,12 @@ const makeLayer = (options: Options = {}) =>
+           current.set(terminal.sessionID, id)
+         })
+ 
++      const write = (id: Pty.ID, data: Uint8Array | string, attachmentID?: string) =>
++        command(id, "write", {
++          attachment_id: attachmentID ?? null,
++          data_base64: Buffer.from(data).toString("base64"),
++        })
++
+       const resize = (id: Pty.ID, cols: number, rows: number, attachmentID?: string) =>
+         command(id, "resize", { attachment_id: attachmentID ?? null, cols, rows })
+ 
+@@ -295,6 +310,25 @@ const makeLayer = (options: Options = {}) =>
          return renamed
        })
  
@@ -113,10 +120,10 @@ index 22f3881..a638f18 100644
 +        if (response.type !== "ok") return yield* unexpected(response)
 +      })
 +
-       const snapshot = Effect.fn("PersistentPty.snapshot")(function* (id: Pty.ID) {
+       const snapshot = Effect.fnUntraced(function* (id: Pty.ID) {
          yield* get(id)
          const response = yield* request(daemon, { op: "snapshot", id: fromID(id) })
-@@ -403,12 +426,12 @@ const makeLayer = (options: Options = {}) =>
+@@ -412,12 +446,12 @@ const makeLayer = (options: Options = {}) =>
          id: Pty.ID,
          input: Parameters<Interface["attach"]>[1],
        ) {
@@ -131,7 +138,13 @@ index 22f3881..a638f18 100644
                input.onEvent(event)
              },
            })
-@@ -434,6 +457,8 @@ const makeLayer = (options: Options = {}) =>
+@@ -493,11 +527,14 @@ const makeLayer = (options: Options = {}) =>
+         list,
+         get,
+         create,
++        write,
+         resize,
+         control,
          input,
          rename,
          snapshot,
@@ -140,19 +153,19 @@ index 22f3881..a638f18 100644
          read,
          remove,
          shutdown,
-@@ -478,6 +503,12 @@ function toInfo(value: WireTerminal): Info {
-       ...(status === "exited" ? { exitCode: value.lifecycle.exit_code ?? undefined } : {}),
+@@ -577,6 +614,12 @@ function toInfo(value: ProcessInfo): Info {
      }),
-     sessionID: value.group_id,
-+    tool: value.tool,
-+    createdAt: value.created_at,
-+    ...(value.exit_signal ? { exitSignal: value.exit_signal } : {}),
-+    killed: value.killed,
-+    timedOut: value.timed_out,
+     // Terminals are always created with a session ID as their group.
+     sessionID: Session.ID.make(value.group_id),
++    tool: value.tool ?? null,
++    createdAt: value.started_at,
++    ...(value.lifecycle.status === "exited" && value.lifecycle.signal ? { exitSignal: value.lifecycle.signal } : {}),
++    killed: value.killed ?? false,
++    timedOut: value.timed_out ?? false,
 +    ...(value.termination_error ? { terminationError: value.termination_error } : {}),
-     userTitle: value.user_title ?? null,
-     foregroundProcess: value.foreground_process,
-     size: { cols: value.cols, rows: value.rows },
+     userTitle: value.pty.user_title,
+     foregroundProcess: value.pty.foreground_process,
+     size: { cols: value.pty.cols, rows: value.pty.rows },
 diff --git a/packages/schema/src/persistent-pty.ts b/packages/schema/src/persistent-pty.ts
 index c75586b..77e0353 100644
 --- a/packages/schema/src/persistent-pty.ts

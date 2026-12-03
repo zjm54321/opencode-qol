@@ -1,6 +1,6 @@
 # Prompting best practices
 
-Adapted from OpenAI's imagegen skill for OpenCode's native `experimental_image_generate` tool. This file covers prompt structure, specificity and iteration, not execution setup.
+Adapted from OpenAI's imagegen skill for OpenCode's native `generate_image` tool. This file covers prompt structure, specificity and iteration, not execution setup.
 
 ## Contents
 - [Structure](#structure)

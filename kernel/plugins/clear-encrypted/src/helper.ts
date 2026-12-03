@@ -19,29 +19,49 @@ const own = (value: ObjectValue, key: string) => Object.hasOwn(value, key)
 const encode = (value: unknown) => JSON.stringify(value, (_, v) => typeof v === "bigint" ? { sqliteInteger: v.toString() } : v)
 const digest = (value: unknown) => createHash("sha256").update(encode(value)).digest("hex")
 
-// Pinned to the six persistence tables in core 2.2.5 (9bbb8ce18c80). A suffix
+// Pinned to the six persistence tables in core 2.2.5–2.4.4. A suffix
 // ! means NOT NULL; * means primary key. Extra/missing columns fail closed.
-const schema: Record<string, string> = {
+const schema: Record<string, string | readonly string[]> = {
   session_v2: "id:text* project_id:text! workspace_id:text parent_id:text fork_session_id:text fork_boundary:text slug:text! directory:text! path:text title:text version:text! share_url:text summary_additions:integer summary_deletions:integer summary_files:integer summary_diffs:text metadata:text cost:real! tokens_input:integer! tokens_output:integer! tokens_reasoning:integer! tokens_cache_read:integer! tokens_cache_write:integer! revert:text permission:text agent:text model:text time_created:integer! time_updated:integer! time_busy:integer time_idle:integer time_viewed:integer idle_outcome:text time_compacting:integer time_archived:integer time_suspended:integer resume_attempts:integer!",
   session_message: "id:text* session_id:text! type:text! seq:integer! time_created:integer! time_updated:integer! data:text!",
   session_part: "message_id:text!* session_id:text! ordinal:integer!* type:text! call_id:text time_created:integer! time_updated:integer! data:text!",
-  session_inbox: "id:text* session_id:text! type:text! payload:text! delivery:text! enqueued_seq:integer! time_created:integer!",
+  session_inbox: [
+    "id:text* session_id:text! type:text! payload:text! delivery:text! enqueued_seq:integer! time_created:integer!",
+    "id:text* session_id:text! type:text! payload:text! delivery:text! wake_on_restart:integer! enqueued_seq:integer! time_created:integer!",
+  ],
   event: "id:text* aggregate_id:text! seq:integer! created:integer! type:text! data:text!",
   event_sequence: "aggregate_id:text* seq:integer! owner_id:text",
 }
+const allowedTriggers = new Set([
+  "session_search_message_insert",
+  "session_search_message_update",
+  "session_search_message_delete",
+  "session_search_part_insert",
+  "session_search_part_update",
+  "session_search_part_delete",
+  "session_search_session_insert",
+  "session_search_session_update",
+  "session_search_session_delete",
+  "session_search_document_insert",
+  "session_search_document_update",
+  "session_search_document_delete",
+])
 function verifySchema(db: Database) {
   for (const [table, spec] of Object.entries(schema)) {
     const columns = db.query(`PRAGMA table_xinfo("${table}")`).all() as ObjectValue[]
     const actual = columns.map(c => `${c.name}:${String(c.type).toLowerCase()}${c.notnull ? "!" : ""}${c.pk ? "*" : ""}`).sort().join(" ")
     // Migration history may change physical column order, not the schema.
-    requireSafe(actual === spec.split(" ").sort().join(" ") && columns.every(c => !c.hidden), "Unsupported database schema")
+    const accepted = (Array.isArray(spec) ? spec : [spec]).map(s => s.split(" ").sort().join(" "))
+    requireSafe(accepted.includes(actual) && columns.every(c => !c.hidden), "Unsupported database schema")
     const entry = db.query("SELECT type, sql FROM sqlite_schema WHERE name = ?").get(table) as ObjectValue | null
     requireSafe(entry?.type === "table" && !/\bVIRTUAL\b/i.test(entry.sql), "Unsupported database schema")
     if (table === "session_part") requireSafe(Number(columns.find(c => c.name === "message_id")?.pk) === 1 && Number(columns.find(c => c.name === "ordinal")?.pk) === 2, "Unsupported database schema")
   }
   requireSafe(!db.query("SELECT 1 FROM sqlite_schema WHERE name = 'session_pending' LIMIT 1").get(), "Unsupported database schema")
-  // Triggers could change unrelated history or timestamps during narrow updates.
-  requireSafe(!db.query("SELECT 1 FROM sqlite_schema WHERE type = 'trigger' LIMIT 1").get(), "Database triggers are unsupported")
+  // Triggers could change unrelated history or timestamps during narrow updates;
+  // permit only OpenCode's built-in FTS5 session_search triggers.
+  const triggers = db.query("SELECT name FROM sqlite_schema WHERE type = 'trigger'").all() as { name: string }[]
+  requireSafe(triggers.every(t => allowedTriggers.has(t.name)), "Database triggers are unsupported")
 }
 function snapshot(db: Database, id: string) {
   return {

@@ -44,7 +44,7 @@ in rustPlatform.buildRustPackage {
   version = "${coreVersion}-qol";
   src = daemonSource;
   patches = [ ../patches/native-pty-daemon.patch ];
-  cargoHash = "sha256-ZNQFrdwOSCaLem5RQEeqxF8iOwmybFW3GsLMkWLASa4=";
+  cargoHash = "sha256-F9irkdpofNDE6xLc6UFzpelAMO4Sd9l6HnDT5ym2g+g=";
   OPENCODE_GHOSTTY_LIB_DIR = "${ghosttyVt}/lib";
   postInstall = ''
     mkdir -p "$out/share/licenses/opencode-pty-qol" "$out/share/doc/opencode-pty-qol"
@@ -66,7 +66,7 @@ in rustPlatform.buildRustPackage {
         license = "MIT";
       };
       toolchain = { zig = zig_0_16.version; rustc = rustPlatform.rust.rustc.version; };
-      modifications = "OpenCode QOL native-pty-daemon.patch; protocol 8, retained tool lifecycle and native timeout support";
+      modifications = "OpenCode QOL native-pty-daemon.patch; protocol 10, retained tool lifecycle and native timeout support";
     })} "$out/share/doc/opencode-pty-qol/SOURCES.json"
   '';
   # Only the targeted real-actor kill-failure injection checks run here.

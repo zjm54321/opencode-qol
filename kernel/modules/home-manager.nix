@@ -4,6 +4,13 @@ let
   cfg = config.programs.opencode-qol;
   json = pkgs.formats.json { };
   defaults = name: builtins.fromJSON (builtins.readFile (../defaults + "/${name}.json"));
+  promptText = name: lib.trim (builtins.readFile (../defaults/prompts + "/${name}.md"));
+  opencodeDefaults = lib.recursiveUpdate (defaults "opencode") {
+    agents = {
+      brainstorm.system = promptText "brainstorm";
+      scribe.system = promptText "scribe";
+    };
+  };
 in
 {
   options.programs.opencode-qol = {
@@ -34,7 +41,7 @@ in
     home.packages = [ cfg.package ];
     xdg.configFile = {
       "opencode/opencode.json".source = json.generate "opencode-qol.json"
-        (lib.recursiveUpdate (defaults "opencode") cfg.settings);
+        (lib.recursiveUpdate opencodeDefaults cfg.settings);
       "opencode/oh-my-opencode-slim.json".source = json.generate "opencode-qol-slim.json"
         (lib.recursiveUpdate (defaults "oh-my-opencode-slim") cfg.slim.settings);
       "billion-context/billion-context.json".source = json.generate "opencode-qol-billion-context.json"

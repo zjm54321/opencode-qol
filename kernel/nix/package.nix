@@ -32,7 +32,7 @@ let
   # Keep the official dependency graph; avoid Bun 1.4.2's
   # streaming download/extraction stall and make fetch failures bounded/visible.
   nodeModules = opencode.packages.${system}.opencode.node_modules.overrideAttrs (old: {
-    outputHash = "sha256-hV75d+Zs51vB6MfZ9luH1JB6jO+tqp9RYqqYyi3zQM4=";
+    outputHash = "sha256-9UT1bxXzWyavSQuQed8P7jBGd21qIPQYIA7fnn2K2jI=";
     BUN_FEATURE_FLAG_DISABLE_STREAMING_INSTALL = "1";
     BUN_CONFIG_HTTP_IDLE_TIMEOUT = "45";
     BUN_CONFIG_HTTP_RETRY_COUNT = "2";
@@ -99,7 +99,7 @@ upstream.overrideAttrs (old: {
 
   # Extend upstream's existing wrapper instead of wrapping the binary twice.
   installPhase = lib.replaceStrings [ "wrapProgram $out/bin/opencode" ] [
-    "wrapProgram $out/bin/opencode --prefix PATH : ${lib.makeBinPath [ pkgs.bun pkgs.nodejs ]} --set-default OPENCODE_CLEAR_ENCRYPTED_BUN ${lib.getExe pkgs.bun}"
+    "wrapProgram $out/bin/opencode --prefix PATH : ${lib.makeBinPath [ pkgs.bun pkgs.nodejs ]} --set-default OPENCODE_CLEAR_ENCRYPTED_BUN ${lib.getExe pkgs.bun} --set-default OPENCODE_BUNDLED_PROMPTS $out/share/opencode-qol/defaults/prompts"
   ] old.installPhase;
 
   # Keep upstream's native --single --skip-install build and completion

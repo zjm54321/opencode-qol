@@ -82,6 +82,7 @@ if (process.env.QOL_SKILLS_CONFIG) {
 
   const skillSources = {
     "grill-me": path.join(sources["mattpocock-skills"], "skills/productivity/grill-me"),
+    "grilling": path.join(sources["mattpocock-skills"], "skills/productivity/grilling"),
     "grill-with-docs": path.join(sources["mattpocock-skills"], "skills/engineering/grill-with-docs"),
     "customer-research": path.join(sources["knowledge-work-plugins"], "customer-support/skills/customer-research"),
     "context7-mcp": path.join(sources["context7-src"], "packages/opencode/skills/context7-mcp"),
@@ -99,6 +100,8 @@ if (process.env.QOL_SKILLS_CONFIG) {
     "humanizer-zh": sources["humanizer-zh"],
     "humanizer": sources["humanizer"],
     "writing-clearly-and-concisely": path.join(sources["the-elements-of-style"], "skills/writing-clearly-and-concisely"),
+    "shuorenhua": path.join(sources["shuorenhua"], "skills/shuorenhua"),
+    "output-presentation": path.join(sources["secretary-skills"], "skills/output-presentation"),
   }
 
   for (const [name, dir] of Object.entries(skillSources)) {
@@ -114,10 +117,13 @@ if (process.env.QOL_SKILLS_CONFIG) {
   }
 
   // Local repository skills
-  for (const name of ["start-work", "image-generation", "native-ui"]) {
+  for (const name of ["start-work", "image-generation", "native-ui", "doc-toolchain"]) {
     const src = path.join(repository, "defaults/skills", name)
     await copy(src, path.join(assets, "vendor/oh-my-opencode-slim/src/skills", name))
   }
+
+  // Bundled specialist prompts for OMO Slim fallback lookup
+  await copy(path.join(repository, "defaults/prompts"), path.join(assets, "vendor/oh-my-opencode-slim/defaults/prompts"))
 
   // Bundle alvin/documenter into defaults/marketplace
   if (skillsConfig.documenterArtifact) {
@@ -153,6 +159,10 @@ if (process.env.QOL_SKILLS_CONFIG) {
 const defaultCfgFile = path.join(assets, "defaults/opencode.json")
 const defaultCfg = JSON.parse(await fs.readFile(defaultCfgFile, "utf8"))
 defaultCfg.skills = [path.join(output, "defaults/skills")]
+for (const primary of ["brainstorm", "scribe"]) {
+  const promptText = (await fs.readFile(path.join(repository, "defaults/prompts", `${primary}.md`), "utf8")).trim()
+  if (defaultCfg.agents?.[primary]) defaultCfg.agents[primary].system = promptText
+}
 if (process.env.QOL_BASH) {
   defaultCfg.shell = process.env.QOL_BASH
 }
@@ -278,7 +288,7 @@ const tsupPackage = JSON.parse(await fs.readFile(path.join(assets, "node_modules
 const tsupBin = typeof tsupPackage.bin === "string" ? tsupPackage.bin : tsupPackage.bin.tsup
 const tsupCli = path.join(assets, "node_modules/tsup", tsupBin)
 run(required("QOL_BUN"), ["run", "scripts/gen-build-info.ts"], omo)
-run(required("QOL_BUN"), ["build", "src/index.ts", "--outfile", "dist/server/index.js",
+run(required("QOL_BUN"), ["build", "src/plugin.ts", "--outfile", "dist/server/index.js",
   "--target", "node", "--format", "esm", "--external", "jsdom", "--external", "jsonc-parser",
   "--external", "@opencode/*", "--external", "effect"], omo)
 run(required("QOL_BUN"), ["build", "src/v2/tui.ts", "--outfile", "dist/tui2.js",
@@ -402,7 +412,6 @@ await replaceOnce(internal, 'import { WellKnownPlugin } from "../wellknown/plugi
   'import { PersistentPty } from "../persistent-pty.js"')
 // Add the same global native service to InternalPlugin's captured requirements;
 // the registry node is shared with the host, not a second daemon instance.
-await replaceOnce(internal, "  Permission.Service,", "  Permission.Service,\n  PersistentPty.Service,")
 await replaceOnce(internal, "  Permission.node,", "  Permission.node,\n  PersistentPty.node,")
 await replaceOnce(internal, "post: resolve(post),", "post: [...resolve([...post, NativePtyPlugin]), ...QolPlugins],")
 
@@ -420,6 +429,6 @@ await replaceOnce(tuiBuiltins, '  Latex,', '  Latex,\n  OmoTui,')
 const config = path.join(source, "packages/core/src/config.ts")
 await replaceOnce(config, 'import { ChildProcess } from "effect/process"',
   'import { ChildProcess } from "effect/process"\nimport qolDefaults from "./plugin/qol/defaults/opencode.json"')
-await replaceOnce(config, "        return [\n          ...managedPolicies,",
+await replaceOnce(config, "        const below = [\n          ...managedPolicies,",
   '        const defaults = yield* parseInfo(JSON.stringify(qolDefaults), "opencode-qol defaults")\n' +
-  '        return [\n          ...(defaults ? [new Document({ type: "document", info: defaults })] : []),\n          ...managedPolicies,')
+  '        const below = [\n          ...(defaults ? [new Document({ type: "document", info: defaults })] : []),\n          ...managedPolicies,')

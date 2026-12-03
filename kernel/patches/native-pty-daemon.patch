@@ -1,19 +1,14 @@
 # ==============================================================================
 # Patch: native-pty-daemon.patch
-# 模块: opencode-pty (Rust/Cargo crate 源代码)
+# 模块: opencode-pty (Rust/Cargo crate 源代码, packages/process-daemon)
 #
 # 【改动内容】
 # 1. 离线依赖链接：改造 build.rs，当检测到 OPENCODE_GHOSTTY_LIB_DIR 时直接通过 Nix 构建提供的静态
 #    libghostty-vt.a 进行链接，完全阻断内部未经管理的网络下载与 Git clone 逻辑。
-# 2. 协议升级与生命周期跟踪：实现 Protocol Version 8，包含工具调用来源标注、退出信号采集（exit_signal）、
-#    主动杀进程与超时标记（killed, timed_out）以及日志切片与游标重放（replay）功能。
-#
-# 【存在理由】
-# 1. 严格契合 Nix 纯函数式沙箱构建准则（无网络访问要求）。
-# 2. 赋予终端真正的工具级健壮性，使 Agent 调用长期运行命令时具备毫秒级超时管控与异常捕获能力。
-#
-# 【保障机制】
-# 经由 cargo 确定性编译，并由 Nix 输出固化，消除上游预构建二进制在不同 Linux 发行版间的兼容性黑天鹅。
+# 2. 协议升级与生命周期跟踪：基于 OpenCode v2.4.4 Protocol 9 升级至 Protocol Version 10，
+#    扩充工具调用来源元数据（tool）、主动停止与进程组杀停（Request::Stop + TerminalProcessGroupKiller）、
+#    超时自动终止与状态追踪（killed, timed_out, termination_error）、Unix PTY 信号捕获、
+#    工具终端非抢占写入授权以及 observer 防误晋升。
 # ==============================================================================
 diff --git a/build.rs b/build.rs
 index 1dbf842..8e9997e 100644
@@ -35,57 +30,57 @@ index 1dbf842..8e9997e 100644
      println!("cargo:rerun-if-changed=ghostty-revision");
      println!("cargo:rerun-if-changed=src/ghostty/ffi.rs");
 diff --git a/src/client.rs b/src/client.rs
-index ea7503d..7ca28d9 100644
+index 1336b5f..1277de4 100644
 --- a/src/client.rs
 +++ b/src/client.rs
-@@ -157,6 +157,7 @@ impl TerminalClient {
+@@ -160,6 +160,7 @@ impl TerminalClient {
  
-     pub fn create(&self, request: CreateTerminal) -> Result<TerminalInfo> {
-         match self.request(Request::Create {
+     pub fn create_pty(&self, request: CreatePty) -> Result<ProcessInfo> {
+         match self.request(Request::CreatePty {
 +            tool: request.tool,
              program: request.program,
              args: request.args,
              cwd: request.cwd,
-@@ -580,6 +581,7 @@ fn play(directory: &Path) -> Result<()> {
-                     CreateTerminal::shell()?
+@@ -629,6 +630,7 @@ fn play(directory: &Path) -> Result<()> {
+                     CreatePty::shell()?
                  } else {
-                     CreateTerminal {
+                     CreatePty {
 +                        tool: None,
                          title: words[0].clone(),
                          group_id: format!("playground:{}", env::current_dir()?.display()),
                          env: std::collections::HashMap::new(),
-@@ -657,6 +659,7 @@ fn play(directory: &Path) -> Result<()> {
+@@ -709,6 +711,7 @@ fn play(directory: &Path) -> Result<()> {
              "demo" => {
                  let executable = env::current_exe()?;
-                 let info = client.create(CreateTerminal {
+                 let info = client.create_pty(CreatePty {
 +                    tool: None,
                      title: "query-fixture".to_string(),
                      group_id: format!("playground:{}", env::current_dir()?.display()),
                      env: std::collections::HashMap::new(),
 diff --git a/src/daemon/server.rs b/src/daemon/server.rs
-index 7f07eba..9da578a 100644
+index 80b6ab0..97fc3bd 100644
 --- a/src/daemon/server.rs
 +++ b/src/daemon/server.rs
-@@ -458,6 +458,7 @@ fn dispatch(
-             env,
+@@ -597,6 +597,7 @@ fn dispatch(
+             title,
              cols,
              rows,
 +            tool,
          } => Response::Created {
-             terminal: service.create(CreateTerminal {
+             process: service.create_pty(CreatePty {
                  program,
-@@ -468,6 +469,7 @@ fn dispatch(
-                 env,
+@@ -607,6 +608,7 @@ fn dispatch(
+                 title,
                  cols,
                  rows,
 +                tool,
              })?,
          },
-         Request::List => Response::Terminals {
-@@ -550,6 +552,10 @@ fn dispatch(
-             }
+         Request::CreatePipe {
+@@ -721,6 +723,10 @@ fn dispatch(
+         Request::Subscribe { .. } | Request::Wait { .. } => {
+             unreachable!("streaming requests are handled before dispatch")
          }
-         Request::Subscribe { .. } => unreachable!("subscriptions are handled before dispatch"),
 +        Request::Stop { id } => {
 +            service.stop(id)?;
 +            Response::Ok
@@ -93,62 +88,74 @@ index 7f07eba..9da578a 100644
          Request::Terminate { id } => {
              service.terminate(id)?;
              Response::Ok
+@@ -1146,6 +1152,7 @@ mod tests {
+                 title: "t".into(),
+                 cols: 80,
+                 rows: 24,
++                tool: None,
+             },
+         ) else {
+             panic!("create_pty");
 diff --git a/src/protocol.rs b/src/protocol.rs
-index 80e5c0b..d600985 100644
+index 95752d4..c24fb39 100644
 --- a/src/protocol.rs
 +++ b/src/protocol.rs
-@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
+@@ -9,7 +9,7 @@ use crate::service::{
+     PipeMetadata, ProcessExit, ProcessInfo, ProcessMode, ProcessSignal, TerminalId,
+ };
  
- use crate::service::{TerminalId, TerminalInfo};
- 
--pub const PROTOCOL_VERSION: u32 = 7;
-+pub const PROTOCOL_VERSION: u32 = 8;
- /// Additive capabilities of this daemon. Breaking changes bump `PROTOCOL_VERSION`.
- pub const FEATURES: &[&str] = &["rename"];
- 
-@@ -47,6 +47,8 @@ pub enum Request {
-         env: std::collections::HashMap<String, String>,
+-pub const PROTOCOL_VERSION: u32 = 9;
++pub const PROTOCOL_VERSION: u32 = 10;
+ /// Additive capabilities of this daemon. Breaking changes bump
+ /// `PROTOCOL_VERSION`; everything in protocol 9 needs no feature.
+ pub const FEATURES: &[&str] = &[];
+@@ -51,6 +51,8 @@ pub enum Request {
+         title: String,
          cols: u16,
          rows: u16,
 +        #[serde(default)]
 +        tool: Option<serde_json::Value>,
      },
-     List,
-     Write {
-@@ -98,6 +100,7 @@ pub enum Request {
+     /// The child gets exactly `env`; `cwd` and `output_path` must be absolute.
+     CreatePipe {
+@@ -131,6 +133,9 @@ pub enum Request {
      Terminate {
          id: TerminalId,
      },
-+    Stop { id: TerminalId },
++    Stop {
++        id: TerminalId,
++    },
      Shutdown,
  }
  
 diff --git a/src/service.rs b/src/service.rs
-index bea34d7..00277df 100644
+index 6c1a34b..72f0ad8 100644
 --- a/src/service.rs
 +++ b/src/service.rs
-@@ -43,6 +43,12 @@ pub enum TerminalLifecycle {
+@@ -85,6 +85,14 @@ pub enum TerminalLifecycle {
  
  #[derive(Clone, Debug, Serialize, Deserialize)]
- pub struct TerminalInfo {
+ pub struct ProcessInfo {
++    #[serde(default)]
 +    pub tool: Option<serde_json::Value>,
-+    pub created_at: u64,
-+    pub exit_signal: Option<String>,
++    #[serde(default)]
 +    pub killed: bool,
++    #[serde(default)]
 +    pub timed_out: bool,
++    #[serde(default)]
 +    pub termination_error: Option<String>,
      pub id: TerminalId,
+     pub mode: ProcessMode,
      pub pid: Option<u32>,
-     /// Effective title: the user title, else the latest non-empty OSC title,
-@@ -141,6 +147,7 @@ impl Drop for TerminalAttachment {
+@@ -239,6 +247,7 @@ impl ProcessWait {
  
  #[derive(Clone, Debug)]
- pub struct CreateTerminal {
+ pub struct CreatePty {
 +    pub tool: Option<serde_json::Value>,
      pub program: String,
      pub args: Vec<String>,
      pub cwd: PathBuf,
-@@ -160,6 +167,7 @@ impl CreateTerminal {
+@@ -258,6 +267,7 @@ impl CreatePty {
              .unwrap_or("shell")
              .to_string();
          Ok(Self {
@@ -156,24 +163,27 @@ index bea34d7..00277df 100644
              program,
              args: Vec::new(),
              cwd: env::current_dir()?,
-@@ -375,6 +383,10 @@ impl TerminalService {
+@@ -568,6 +578,10 @@ impl TerminalService {
          })
      }
  
 +    pub fn stop(&self, id: TerminalId) -> Result<()> {
-+        self.get(id)?.request(|reply| ActorMessage::Stop { reply })
++        self.pty(id)?.request(|reply| ActorMessage::Stop { reply })
 +    }
 +
      pub fn terminate(&self, id: TerminalId) -> Result<()> {
          let terminal = self
              .terminals
-@@ -430,11 +442,44 @@ struct TerminalHandle {
+@@ -643,7 +657,7 @@ struct TerminalHandle {
      /// Disconnects when the actor thread exits; never carries a message.
      actor_done: Receiver<()>,
      shutdown_tx: Mutex<Option<Sender<()>>>,
 -    killer: Mutex<Box<dyn ChildKiller + Send + Sync>>,
 +    killer: Arc<Mutex<Box<dyn ChildKiller + Send + Sync>>>,
-     info: Arc<RwLock<TerminalInfo>>,
+     /// Dropped at shutdown, before the joins, to cancel a pipe reader that a
+     /// surviving descendant would otherwise keep blocked.
+     cancel: Mutex<Option<Box<dyn Send>>>,
+@@ -653,6 +667,39 @@ struct TerminalHandle {
      joins: Mutex<Option<Vec<JoinHandle<()>>>>,
  }
  
@@ -188,7 +198,7 @@ index bea34d7..00277df 100644
 +#[derive(Clone, Debug)]
 +struct TerminalProcessGroupKiller {
 +    process_group: libc::pid_t,
-+    info: Arc<RwLock<TerminalInfo>>,
++    info: Arc<RwLock<ProcessInfo>>,
 +}
 +
 +#[cfg(unix)]
@@ -210,10 +220,26 @@ index bea34d7..00277df 100644
 +    }
 +}
 +
- impl TerminalHandle {
-     fn spawn(
-         id: TerminalId,
-@@ -466,7 +511,7 @@ impl TerminalHandle {
+ /// The actor thread and the channels other workers share with it.
+ struct ActorStart {
+     actor_tx: Sender<ActorMessage>,
+@@ -672,6 +719,7 @@ fn start_actor(
+     info: &Arc<RwLock<ProcessInfo>>,
+     replay_capacity: usize,
+     (cols, rows): (u16, u16),
++    killer: Option<Arc<Mutex<Box<dyn ChildKiller + Send + Sync>>>>,
+ ) -> Result<ActorStart> {
+     let (actor_tx, actor_rx) = bounded(ACTOR_QUEUE_CAPACITY);
+     // Disconnecting this channel wakes every cancellable queue operation,
+@@ -696,6 +744,7 @@ fn start_actor(
+                 cols,
+                 rows,
+                 init_tx,
++                killer,
+             });
+             if let Err(error) = result {
+                 eprintln!("terminal {id} actor failed: {error:#}");
+@@ -753,7 +802,7 @@ impl TerminalHandle {
              .spawn_command(command)
              .with_context(|| format!("failed to spawn {}", request.program))?;
          let pid = child.process_id();
@@ -222,21 +248,16 @@ index bea34d7..00277df 100644
          let mut reader = pair
              .master
              .try_clone_reader()
-@@ -478,6 +523,12 @@ impl TerminalHandle {
+@@ -765,6 +814,7 @@ impl TerminalHandle {
          drop(pair.slave);
  
-         let info = Arc::new(RwLock::new(TerminalInfo {
+         let info = Arc::new(RwLock::new(ProcessInfo {
 +            tool: request.tool.clone(),
-+            created_at: std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH)?.as_millis() as u64,
-+            exit_signal: None,
-+            killed: false,
-+            timed_out: false,
-+            termination_error: None,
-             id,
-             pid,
-             title: request.title,
-@@ -495,6 +546,15 @@ impl TerminalHandle {
-             output_tail: 0,
+             pty: Some(PtyInfo {
+                 title: request.title.clone(),
+                 user_title: None,
+@@ -783,6 +833,15 @@ impl TerminalHandle {
+             )
          }));
  
 +        #[cfg(unix)]
@@ -248,89 +269,96 @@ index bea34d7..00277df 100644
 +        let actor_killer = child.clone_killer();
 +        let actor_killer = Arc::new(Mutex::new(actor_killer));
 +
-         let (actor_tx, actor_rx) = bounded(ACTOR_QUEUE_CAPACITY);
          let (writer_tx, writer_rx) = bounded(WRITER_QUEUE_CAPACITY);
-         // Disconnecting this channel wakes every cancellable queue operation,
-@@ -526,6 +586,7 @@ impl TerminalHandle {
-                     cols: request.cols,
-                     rows: request.rows,
-                     init_tx,
-+                    killer: actor_killer,
-                 });
-                 if let Err(error) = result {
-                     eprintln!("terminal {id} actor failed: {error:#}");
-@@ -539,8 +600,7 @@ impl TerminalHandle {
-         {
-             Ok(()) => {}
+         #[cfg(windows)]
+         let (close_tx, close_rx) = bounded(1);
+@@ -798,12 +857,12 @@ impl TerminalHandle {
+             &info,
+             replay_capacity,
+             (request.cols, request.rows),
++            Some(actor_killer),
+         );
+         let actor = match actor {
+             Ok(actor) => actor,
              Err(error) => {
 -                let mut killer = killer;
 -                let _ = killer.kill();
 +                let _ = killer.lock().unwrap().kill();
-                 let _ = actor_thread.join();
-                 bail!(error);
+                 return Err(error);
              }
-@@ -595,6 +655,7 @@ impl TerminalHandle {
-             .context("failed to spawn terminal reader")?;
- 
-         let wait_actor_tx = actor_tx.clone();
-+        let wait_info = info.clone();
-         let wait_thread = thread::Builder::new()
-             .name(format!("opencode-pty-wait-{id}"))
-             .spawn(move || {
-@@ -603,7 +664,12 @@ impl TerminalHandle {
+         };
+@@ -866,10 +925,14 @@ impl TerminalHandle {
                  #[cfg(unix)]
                  {
                      let mut child = child;
 -                    let result = child.wait().map(|status| Some(status.exit_code()));
-+                    let result = child.wait().map(|status| {
-+                        if let Ok(mut info) = wait_info.write() {
-+                            info.exit_signal = status.signal().map(str::to_owned);
-+                        }
-+                        Some(status.exit_code())
-+                    });
-                     let _ = wait_actor_tx.send(ActorMessage::ChildExited(
-                         result.map_err(|error| error.to_string()),
-                     ));
-@@ -616,7 +682,7 @@ impl TerminalHandle {
-             actor_tx,
-             actor_done,
-             shutdown_tx: Mutex::new(Some(shutdown_tx)),
+-                    let _ = wait_actor_tx.send(ActorMessage::ChildExited(
+-                        result.map_err(|error| error.to_string()),
+-                    ));
++                    let message = match child.wait() {
++                        Ok(status) => match status.signal() {
++                            Some(signal) => ActorMessage::ChildKilled(signal.to_owned()),
++                            None => ActorMessage::ChildExited(Ok(Some(status.exit_code()))),
++                        },
++                        Err(error) => ActorMessage::ChildExited(Err(error.to_string())),
++                    };
++                    let _ = wait_actor_tx.send(message);
+                 }
+             })
+             .context("failed to spawn terminal child waiter")?;
+@@ -880,7 +943,7 @@ impl TerminalHandle {
+             actor_tx: actor.actor_tx,
+             actor_done: actor.actor_done,
+             shutdown_tx: Mutex::new(Some(actor.shutdown_tx)),
 -            killer: Mutex::new(killer),
 +            killer,
+             cancel: Mutex::new(None),
+             process: None,
              info,
-             joins: Mutex::new(Some(vec![
-                 actor_thread,
-@@ -682,6 +748,7 @@ fn await_reply<T>(reply: &Receiver<Result<T>>, actor_done: &Receiver<()>) -> Res
+@@ -960,6 +1023,10 @@ fn new_info(
+     group_id: &str,
+ ) -> ProcessInfo {
+     ProcessInfo {
++        tool: None,
++        killed: false,
++        timed_out: false,
++        termination_error: None,
+         id,
+         mode,
+         pid,
+@@ -1001,6 +1068,9 @@ fn await_reply<T>(reply: &Receiver<Result<T>>, actor_done: &Receiver<()>) -> Res
  }
  
  enum ActorMessage {
-+    Stop { reply: Reply<Result<()>> },
-     Output(Vec<u8>),
-     ReaderEof,
-     ReaderFailed(String),
-@@ -800,6 +867,7 @@ impl Drop for ActorMaster {
++    Stop {
++        reply: Reply<Result<()>>,
++    },
+     /// `newlines` counts the `\n` bytes of `bytes` that reached the output
+     /// file; always 0 for PTYs.
+     Output {
+@@ -1152,6 +1222,7 @@ impl Drop for ActorMaster {
  }
  
  struct ActorConfig {
-+    killer: Arc<Mutex<Box<dyn ChildKiller + Send + Sync>>>,
++    killer: Option<Arc<Mutex<Box<dyn ChildKiller + Send + Sync>>>>,
+     mode: ProcessMode,
      master: ActorMaster,
      messages: Receiver<ActorMessage>,
-     writes: Sender<WriterMessage>,
-@@ -822,6 +890,7 @@ fn run_actor(config: ActorConfig) -> Result<()> {
-         cols,
-         rows,
-         init_tx,
+@@ -1166,6 +1237,7 @@ struct ActorConfig {
+ 
+ fn run_actor(config: ActorConfig) -> Result<()> {
+     let ActorConfig {
 +        killer,
-     } = config;
-     #[cfg(windows)]
-     let mut master = master;
-@@ -845,10 +914,41 @@ fn run_actor(config: ActorConfig) -> Result<()> {
-     let mut reader_eof = false;
-     let mut final_exit = None::<StreamEvent>;
+         mode,
+         master,
+         messages,
+@@ -1207,10 +1279,43 @@ fn run_actor(config: ActorConfig) -> Result<()> {
+     let mut waiters = Vec::<Sender<ProcessExit>>::new();
+     let mut output_lines = 0_u64;
      let mut pending_message = None;
 +    let mut stop_waiters = Vec::<Reply<Result<()>>>::new();
 +    let mut deadline = info.read().ok().and_then(|i| i.tool.as_ref()?.get("deadline")?.as_u64()).map(|ms| {
-+        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_millis() as u64;
++        let now = unix_ms();
 +        Instant::now() + Duration::from_millis(ms.saturating_sub(now))
 +    });
      let _ = init_tx.send(Ok(()));
@@ -343,7 +371,9 @@ index bea34d7..00277df 100644
 +                info.write().unwrap().timed_out = true;
 +                // One deadline attempt. A failure stays visible on the running
 +                // terminal and explicit Stop may retry; never retry silently.
-+                let _ = terminate_child(&killer, &info, "timeout");
++                if let Some(killer) = killer.as_ref() {
++                    let _ = terminate_child(killer, &info, "timeout");
++                }
 +            }
 +        }
 +        match receive_actor_message(&messages, &mut pending_message, &shutdown, deadline) {
@@ -352,9 +382,9 @@ index bea34d7..00277df 100644
 +                    deadline = None;
 +                    let _ = reply.send(Ok(()));
 +                } else {
-+                    if child_exit.is_none() {
-+                        if !info.read().unwrap().killed {
-+                            if let Err(error) = terminate_child(&killer, &info, "stop") {
++                    if child_exit.is_none() && !info.read().unwrap().killed {
++                        if let Some(killer) = killer.as_ref() {
++                            if let Err(error) = terminate_child(killer, &info, "stop") {
 +                                let _ = reply.send(Err(error));
 +                                continue;
 +                            }
@@ -367,35 +397,39 @@ index bea34d7..00277df 100644
              #[cfg(not(windows))]
              Ok(ActorMessage::RefreshForegroundProcess { reply }) => {
                  if let Ok(master) = master.get() {
-@@ -907,7 +1007,8 @@ fn run_actor(config: ActorConfig) -> Result<()> {
+@@ -1272,7 +1377,10 @@ fn run_actor(config: ActorConfig) -> Result<()> {
                  reply,
              }) => {
                  let result =
 -                    authorize_controller(&controller, attachment_id.as_deref()).and_then(|_| {
 +                    authorize_service_input(&controller, attachment_id.as_deref(), &info).and_then(|_| {
-+                        if child_exit.is_some() || final_exit.is_some() { bail!("terminal child has exited"); }
++                        if child_exit.is_some() || final_exit.is_some() {
++                            bail!("terminal child has exited");
++                        }
                          #[cfg(windows)]
                          master.get()?;
                          queue_write(&writes, &shutdown, bytes)
-@@ -921,7 +1022,7 @@ fn run_actor(config: ActorConfig) -> Result<()> {
+@@ -1286,7 +1394,7 @@ fn run_actor(config: ActorConfig) -> Result<()> {
                  reply,
              }) => {
                  let result = (|| {
 -                    authorize_controller(&controller, attachment_id.as_deref())?;
 +                    authorize_service_input(&controller, attachment_id.as_deref(), &info)?;
+                     let terminal = emulator(&mut terminal)?;
                      master.get()?.resize(PtySize {
                          rows,
-                         cols,
-@@ -1214,6 +1315,8 @@ fn run_actor(config: ActorConfig) -> Result<()> {
-                 event.clone(),
+@@ -1634,6 +1742,10 @@ fn run_actor(config: ActorConfig) -> Result<()> {
+                 StreamEvent::Exited(exit.clone()),
              );
-             final_exit = Some(event);
+             final_exit = Some(exit);
 +            deadline = None;
-+            for reply in stop_waiters.drain(..) { let _ = reply.send(Ok(())); }
++            for reply in stop_waiters.drain(..) {
++                let _ = reply.send(Ok(()));
++            }
          }
      };
      // Release senders blocked on the actor queue before closing ConPTY. Its
-@@ -1237,6 +1340,7 @@ fn receive_actor_message(
+@@ -1663,6 +1775,7 @@ fn receive_actor_message(
      messages: &Receiver<ActorMessage>,
      pending: &mut Option<ActorMessage>,
      shutdown: &Receiver<()>,
@@ -403,15 +437,15 @@ index bea34d7..00277df 100644
  ) -> std::result::Result<ActorMessage, crossbeam_channel::RecvTimeoutError> {
      if matches!(
          shutdown.try_recv(),
-@@ -1249,6 +1353,7 @@ fn receive_actor_message(
+@@ -1675,6 +1788,7 @@ fn receive_actor_message(
          None => crossbeam_channel::select_biased! {
              recv(shutdown) -> _ => return Err(crossbeam_channel::RecvTimeoutError::Disconnected),
              recv(messages) -> message => message.map_err(|_| crossbeam_channel::RecvTimeoutError::Disconnected)?,
 +            default(deadline.map(|at| at.saturating_duration_since(Instant::now())).unwrap_or(Duration::from_secs(86400))) => return Err(crossbeam_channel::RecvTimeoutError::Timeout),
          },
      };
-     let ActorMessage::Output(mut bytes) = message else {
-@@ -1649,6 +1754,7 @@ fn promote_latest(
+     let ActorMessage::Output {
+@@ -2090,6 +2204,7 @@ fn promote_latest(
      subscribers.retain(|_, subscriber| !subscriber.is_disconnected());
      let attachment_id = subscribers
          .iter()
@@ -419,13 +453,13 @@ index bea34d7..00277df 100644
          .max_by_key(|(_, subscriber)| subscriber.last_control)
          .map(|(attachment_id, _)| attachment_id.clone())?;
      if let Some(subscriber) = subscribers.get_mut(&attachment_id) {
-@@ -1658,6 +1764,42 @@ fn promote_latest(
+@@ -2099,6 +2214,50 @@ fn promote_latest(
      Some(attachment_id)
  }
  
 +fn terminate_child(
 +    killer: &Arc<Mutex<Box<dyn ChildKiller + Send + Sync>>>,
-+    info: &Arc<RwLock<TerminalInfo>>,
++    info: &Arc<RwLock<ProcessInfo>>,
 +    operation: &str,
 +) -> Result<()> {
 +    let result = killer.lock().unwrap().kill();
@@ -450,10 +484,18 @@ index bea34d7..00277df 100644
 +fn authorize_service_input(
 +    controller: &Option<String>,
 +    attachment_id: Option<&str>,
-+    info: &Arc<RwLock<TerminalInfo>>,
++    info: &Arc<RwLock<ProcessInfo>>,
 +) -> Result<()> {
-+    if attachment_id.is_none() && info.read().unwrap().tool.as_ref()
-+        .and_then(|tool| tool.get("retainOnExit")).and_then(serde_json::Value::as_bool) == Some(true) {
++    if attachment_id.is_none()
++        && info
++            .read()
++            .unwrap()
++            .tool
++            .as_ref()
++            .and_then(|tool| tool.get("retainOnExit"))
++            .and_then(serde_json::Value::as_bool)
++            == Some(true)
++    {
 +        return Ok(());
 +    }
 +    authorize_controller(controller, attachment_id)
@@ -462,63 +504,80 @@ index bea34d7..00277df 100644
  fn authorize_controller(controller: &Option<String>, attachment_id: Option<&str>) -> Result<()> {
      let Some(attachment_id) = attachment_id else {
          if controller.is_none() {
-@@ -1735,6 +1877,12 @@ mod tests {
+@@ -2217,18 +2376,6 @@ mod tests {
  
-     fn test_info() -> TerminalInfo {
-         TerminalInfo {
-+            tool: None,
-+            created_at: 0,
-+            exit_signal: None,
-+            killed: false,
-+            timed_out: false,
-+            termination_error: None,
-             id: 1,
-             pid: None,
-             title: "test".into(),
-@@ -1754,6 +1902,16 @@ mod tests {
-     // Real actor/parser and bounded channels, without OS pipe capacity or a
-     // large output flood. Native child/handle coverage lives in tests/runtime.rs.
-     fn test_actor() -> (TerminalHandle, Receiver<WriterMessage>) {
-+        test_actor_with(test_info(), Box::new(TestKiller))
+     /// A pipe-mode actor has no terminal and a `pipe` info group.
+     fn test_actor_in(mode: ProcessMode) -> (TerminalHandle, Receiver<WriterMessage>) {
+-        let (actor_tx, messages) = bounded(ACTOR_QUEUE_CAPACITY);
+-        let (writes, writer_rx) = bounded(1);
+-        let (shutdown_tx, shutdown) = bounded(0);
+-        #[cfg(windows)]
+-        let (close_tx, close_rx) = bounded(1);
+-        #[cfg(windows)]
+-        let closer = thread::spawn(move || {
+-            if let Ok(master) = close_rx.recv() {
+-                drop(master);
+-            }
+-        });
+-        let (init_tx, init_rx) = std_mpsc::sync_channel(1);
+         let info = match mode {
+             ProcessMode::Pty => test_info(),
+             ProcessMode::Pipe => ProcessInfo {
+@@ -2243,12 +2390,43 @@ mod tests {
+                 ..test_info()
+             },
+         };
+-        let info = Arc::new(RwLock::new(info));
++        test_actor_with_killers(mode, info, Box::new(TestKiller), Box::new(TestKiller))
 +    }
 +
-+    fn test_actor_with(initial_info: TerminalInfo, killer: Box<dyn ChildKiller + Send + Sync>) -> (TerminalHandle, Receiver<WriterMessage>) {
-+        test_actor_with_killers(initial_info, killer.clone_killer(), killer)
++    fn test_actor_with(
++        initial_info: ProcessInfo,
++        killer: Box<dyn ChildKiller + Send + Sync>,
++    ) -> (TerminalHandle, Receiver<WriterMessage>) {
++        test_actor_with_killers(ProcessMode::Pty, initial_info, killer.clone_killer(), killer)
 +    }
 +
-+    fn test_actor_with_killers(initial_info: TerminalInfo, shutdown_killer: Box<dyn ChildKiller + Send + Sync>, stop_killer: Box<dyn ChildKiller + Send + Sync>) -> (TerminalHandle, Receiver<WriterMessage>) {
++    fn test_actor_with_killers(
++        mode: ProcessMode,
++        initial_info: ProcessInfo,
++        shutdown_killer: Box<dyn ChildKiller + Send + Sync>,
++        stop_killer: Box<dyn ChildKiller + Send + Sync>,
++    ) -> (TerminalHandle, Receiver<WriterMessage>) {
 +        let killer = Arc::new(Mutex::new(shutdown_killer));
 +        let actor_killer = Arc::new(Mutex::new(stop_killer));
-         let (actor_tx, messages) = bounded(ACTOR_QUEUE_CAPACITY);
-         let (writes, writer_rx) = bounded(1);
-         let (shutdown_tx, shutdown) = bounded(0);
-@@ -1766,7 +1924,7 @@ mod tests {
-             }
-         });
-         let (init_tx, init_rx) = std_mpsc::sync_channel(1);
--        let info = Arc::new(RwLock::new(test_info()));
++        let (actor_tx, messages) = bounded(ACTOR_QUEUE_CAPACITY);
++        let (writes, writer_rx) = bounded(1);
++        let (shutdown_tx, shutdown) = bounded(0);
++        #[cfg(windows)]
++        let (close_tx, close_rx) = bounded(1);
++        #[cfg(windows)]
++        let closer = thread::spawn(move || {
++            if let Ok(master) = close_rx.recv() {
++                drop(master);
++            }
++        });
++        let (init_tx, init_rx) = std_mpsc::sync_channel(1);
 +        let info = Arc::new(RwLock::new(initial_info));
          let actor_info = Arc::clone(&info);
          let (actor_done_tx, actor_done) = bounded::<()>(0);
          let actor = thread::spawn(move || {
-@@ -1785,6 +1943,7 @@ mod tests {
-                 cols: 80,
-                 rows: 24,
-                 init_tx,
-+                killer: actor_killer,
-             })
-             .unwrap()
-         });
-@@ -1795,7 +1954,7 @@ mod tests {
+             let _actor_done = actor_done_tx;
+             run_actor(ActorConfig {
++                killer: Some(actor_killer),
+                 mode,
+                 master: ActorMaster {
+                     pty: mode
+@@ -2276,7 +2454,7 @@ mod tests {
                  actor_tx,
                  actor_done,
                  shutdown_tx: Mutex::new(Some(shutdown_tx)),
 -                killer: Mutex::new(Box::new(TestKiller)),
 +                killer,
+                 cancel: Mutex::new(None),
+                 process: None,
                  info,
-                 joins: Mutex::new(Some(vec![
-                     actor,
-@@ -1807,6 +1966,120 @@ mod tests {
+@@ -2290,6 +2468,121 @@ mod tests {
          )
      }
  
@@ -558,6 +617,7 @@ index bea34d7..00277df 100644
 +        let original = Arc::new(AtomicUsize::new(0));
 +        let group = Arc::new(AtomicUsize::new(0));
 +        let (actor, _writer) = test_actor_with_killers(
++            ProcessMode::Pty,
 +            test_info(),
 +            Box::new(RecordingKiller(original.clone())),
 +            Box::new(RecordingKiller(group.clone())),
@@ -596,7 +656,7 @@ index bea34d7..00277df 100644
 +        assert!(settled.try_recv().is_err());
 +        assert!(duplicate.try_recv().is_err());
 +        actor.actor_tx.send(ActorMessage::ChildExited(Ok(Some(23)))).unwrap();
-+        actor.actor_tx.send(ActorMessage::Output(b"drained-final-output".to_vec())).unwrap();
++        actor.actor_tx.send(ActorMessage::output(b"drained-final-output".to_vec())).unwrap();
 +        actor_barrier(&actor);
 +        assert!(settled.try_recv().is_err());
 +        actor.actor_tx.send(ActorMessage::ReaderEof).unwrap();
@@ -637,15 +697,15 @@ index bea34d7..00277df 100644
 +    }
 +
      #[test]
-     #[cfg(windows)]
-     fn windows_list_reads_metadata_without_an_actor_request() {
-@@ -2624,11 +2897,11 @@ mod tests {
+     fn list_reads_cached_metadata_of_a_stopped_actor() {
+         let (actor, _writer) = test_actor();
+@@ -3199,11 +3492,11 @@ mod tests {
          let mut pending = None;
  
          assert!(matches!(
 -            receive_actor_message(&messages, &mut pending, &shutdown).unwrap(),
 +            receive_actor_message(&messages, &mut pending, &shutdown, None).unwrap(),
-             ActorMessage::Output(bytes) if bytes == b"abcdef"
+             ActorMessage::Output { bytes, newlines: 3 } if bytes == b"a\nc\n\nf"
          ));
          assert!(matches!(
 -            receive_actor_message(&messages, &mut pending, &shutdown).unwrap(),
@@ -653,62 +713,95 @@ index bea34d7..00277df 100644
              ActorMessage::ReaderEof
          ));
      }
+diff --git a/src/service/pipe.rs b/src/service/pipe.rs
+index 8b494e8..58bddbe 100644
+--- a/src/service/pipe.rs
++++ b/src/service/pipe.rs
+@@ -171,6 +171,7 @@ fn start_pipe(
+         // The output file is the only buffer.
+         0,
+         (0, 0),
++        None,
+     ) {
+         Ok(actor) => actor,
+         Err(error) => {
+@@ -219,7 +220,7 @@ fn start_pipe(
+         actor_tx,
+         actor_done,
+         shutdown_tx: Mutex::new(Some(shutdown_tx)),
+-        killer: Mutex::new(Box::new(ProcessKiller(Arc::clone(&process)))),
++        killer: Arc::new(Mutex::new(Box::new(ProcessKiller(Arc::clone(&process))))),
+         cancel: Mutex::new(Some(cancel)),
+         process: Some(process),
+         info,
 diff --git a/tests/ownership.rs b/tests/ownership.rs
-index f74f162..0cbfaf2 100644
+index 70c7ecf..c682c46 100644
 --- a/tests/ownership.rs
 +++ b/tests/ownership.rs
 @@ -102,6 +102,7 @@ impl Daemon {
  
-     fn terminal(&self, command: &str) -> TerminalInfo {
-         match self.request(Request::Create {
+     fn terminal(&self, command: &str) -> ProcessInfo {
+         match self.request(Request::CreatePty {
 +            tool: None,
              program: "/bin/sh".into(),
              args: vec!["-c".into(), command.into()],
              cwd: self.directory.clone(),
+diff --git a/tests/pipe.rs b/tests/pipe.rs
+index 97f40b1..52dbef2 100644
+--- a/tests/pipe.rs
++++ b/tests/pipe.rs
+@@ -253,6 +253,7 @@ fn terminal_requests_are_rejected_and_lists_are_separate() {
+     let service = TerminalService::default();
+     let pty = service
+         .create_pty(CreatePty {
++            tool: None,
+             program: "/bin/sh".into(),
+             args: vec!["-c".into(), "exec cat".into()],
+             cwd: env::current_dir().unwrap(),
 diff --git a/tests/service.rs b/tests/service.rs
-index 7293c6a..13cbf2d 100644
+index 53d0706..4f4ce56 100644
 --- a/tests/service.rs
 +++ b/tests/service.rs
 @@ -61,6 +61,7 @@ fn repeated_resize_reports_are_delivered_once() {
  
- fn command(script: &str) -> CreateTerminal {
-     CreateTerminal {
+ fn command(script: &str) -> CreatePty {
+     CreatePty {
 +        tool: None,
          program: "/bin/sh".to_string(),
          args: vec!["-c".to_string(), script.to_string()],
          cwd: env::current_dir().expect("cwd"),
 diff --git a/tests/support/resize_fixture.rs b/tests/support/resize_fixture.rs
-index e09ef8a..625d9ac 100644
+index 2f2ef30..cb5b889 100644
 --- a/tests/support/resize_fixture.rs
 +++ b/tests/support/resize_fixture.rs
 @@ -30,6 +30,7 @@ impl ResizeFixture {
          let service = TerminalService::default();
          let terminal = service
-             .create(CreateTerminal {
+             .create_pty(CreatePty {
 +                tool: None,
                  program: env::current_exe().unwrap().to_string_lossy().into_owned(),
                  args: vec![
                      "--exact".into(),
 diff --git a/tests/support/terminal_fixture.rs b/tests/support/terminal_fixture.rs
-index cdea300..8db16ac 100644
+index a61b858..a7dabd4 100644
 --- a/tests/support/terminal_fixture.rs
 +++ b/tests/support/terminal_fixture.rs
 @@ -42,6 +42,7 @@ impl Fixture {
  
-     pub fn request(&self) -> CreateTerminal {
-         CreateTerminal {
+     pub fn request(&self) -> CreatePty {
+         CreatePty {
 +            tool: None,
              program: env::current_exe().unwrap().to_str().unwrap().to_owned(),
              args: [
                  "--ignored",
 diff --git a/tests/windows-daemon.rs b/tests/windows-daemon.rs
-index 86cf448..f8bae10 100644
+index 2aa0527..901f93b 100644
 --- a/tests/windows-daemon.rs
 +++ b/tests/windows-daemon.rs
 @@ -85,6 +85,7 @@ impl Daemon {
  
-     fn create(&self, request: CreateTerminal) -> TerminalInfo {
-         let CreateTerminal {
+     fn create(&self, request: CreatePty) -> ProcessInfo {
+         let CreatePty {
 +            tool,
              program,
              args,
@@ -716,7 +809,7 @@ index 86cf448..f8bae10 100644
 @@ -95,6 +96,7 @@ impl Daemon {
              rows,
          } = request;
-         match self.request(Request::Create {
+         match self.request(Request::CreatePty {
 +            tool,
              program,
              args,

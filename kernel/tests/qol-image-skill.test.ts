@@ -4,9 +4,9 @@ import { readFile, readdir } from "node:fs/promises"
 import path from "node:path"
 
 const ROOT = path.join(import.meta.dir, "../defaults/skills/image-generation")
-// OpenCode 2.2.5 packages/core/src/tool/plugin/image-generate.ts:26,47-72,307-374.
+// OpenCode 2.4.x renamed the native image generation tool to `generate_image`.
 // Keep this check portable: it reads the shipped skill, not a machine-specific store path or live providers.
-const TOOL = "experimental_image_generate"
+const TOOL = "generate_image"
 const INPUTS = ["prompt", "images", "model", "path"]
 
 async function markdownFiles(directory: string): Promise<string[]> {

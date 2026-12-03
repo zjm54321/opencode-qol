@@ -23,7 +23,7 @@ diff --git a/src/cli/custom-skills-registry.ts b/src/cli/custom-skills-registry.
 index 0eb6a43..1244c4b 100644
 --- a/src/cli/custom-skills-registry.ts
 +++ b/src/cli/custom-skills-registry.ts
-@@ -93,4 +93,130 @@ export const CUSTOM_SKILLS: CustomSkill[] = [
+@@ -93,4 +93,154 @@ export const CUSTOM_SKILLS: CustomSkill[] = [
      allowedAgents: ['orchestrator'],
      sourcePath: 'src/skills/worktrees',
    },
@@ -36,8 +36,14 @@ index 0eb6a43..1244c4b 100644
 +  {
 +    name: 'grill-me',
 +    description: 'Grill the user about their problem or idea before writing code',
-+    allowedAgents: ['orchestrator'],
++    allowedAgents: ['orchestrator', 'brainstorm'],
 +    sourcePath: 'src/skills/grill-me',
++  },
++  {
++    name: 'grilling',
++    description: 'Relentless stress-testing interview for plans, designs, and ideas',
++    allowedAgents: ['orchestrator', 'brainstorm'],
++    sourcePath: 'src/skills/grilling',
 +  },
 +  {
 +    name: 'grill-with-docs',
@@ -48,7 +54,7 @@ index 0eb6a43..1244c4b 100644
 +  {
 +    name: 'image-generation',
 +    description: 'Generate or edit images with AI models',
-+    allowedAgents: ['orchestrator', 'designer'],
++    allowedAgents: ['orchestrator', 'designer', 'stylist'],
 +    sourcePath: 'src/skills/image-generation',
 +  },
 +  {
@@ -66,7 +72,7 @@ index 0eb6a43..1244c4b 100644
 +  {
 +    name: 'customer-research',
 +    description: 'Customer interview and feedback research synthesis',
-+    allowedAgents: ['explorer'],
++    allowedAgents: ['explorer', 'scout'],
 +    sourcePath: 'src/skills/customer-research',
 +  },
 +  {
@@ -138,22 +144,71 @@ index 0eb6a43..1244c4b 100644
 +  {
 +    name: 'humanizer-zh',
 +    description: 'Chinese text naturalization and AI tone removal',
-+    allowedAgents: ['documenter'],
++    allowedAgents: ['documenter', 'scribe', 'drafter'],
 +    sourcePath: 'src/skills/humanizer-zh',
 +  },
 +  {
 +    name: 'humanizer',
 +    description: 'Remove AI patterns and make text sound authentic and natural',
-+    allowedAgents: ['documenter'],
++    allowedAgents: ['documenter', 'scribe', 'drafter'],
 +    sourcePath: 'src/skills/humanizer',
 +  },
 +  {
 +    name: 'writing-clearly-and-concisely',
 +    description: 'Style guide for clear, concise, and vigorous prose',
-+    allowedAgents: ['documenter'],
++    allowedAgents: ['documenter', 'scribe', 'drafter'],
 +    sourcePath: 'src/skills/writing-clearly-and-concisely',
 +  },
++  {
++    name: 'shuorenhua',
++    description: 'Review and de-AI Chinese/English writing while keeping facts, terms, and ownership intact',
++    allowedAgents: ['scribe', 'drafter'],
++    sourcePath: 'src/skills/shuorenhua',
++  },
++  {
++    name: 'output-presentation',
++    description: 'Editorial visual system for self-contained HTML presentation output',
++    allowedAgents: ['scribe'],
++    sourcePath: 'src/skills/output-presentation',
++  },
++  {
++    name: 'doc-toolchain',
++    description: 'On-demand Nix document typesetting and rendering toolchain for PDF, DOCX, PPTX, and LaTeX',
++    allowedAgents: ['typesetter'],
++    sourcePath: 'src/skills/doc-toolchain',
++  },
  ];
+diff --git a/src/config/loader.ts b/src/config/loader.ts
+index 4d9c0b1..8b6f2e9 100644
+--- a/src/config/loader.ts
++++ b/src/config/loader.ts
+@@ -1,5 +1,6 @@
+ import * as fs from 'node:fs';
+ import * as path from 'node:path';
++import { fileURLToPath } from 'node:url';
+ import { stripComments } from 'jsonc-parser';
+ import { DEFAULT_DISABLED_AGENTS } from './constants';
+ import { COUNCIL_CONFIG_KEYS } from './council-schema';
+@@ -1039,6 +1040,19 @@ export function loadAgentPrompt(
+   // User root dirs
+   for (const userDir of getConfigSearchDirs()) {
+     searchDirs.push(path.join(userDir, PROMPTS_DIR_NAME));
++  }
++  // QoL bundled prompts (lowest precedence: project > user > bundled).
++  const envPrompts = process.env.OPENCODE_BUNDLED_PROMPTS?.trim();
++  const runtimeDirectory = path.dirname(fileURLToPath(import.meta.url));
++  const bundledCandidates = [
++    envPrompts,
++    path.join(runtimeDirectory, '..', '..', 'defaults', 'prompts'),
++    path.join(runtimeDirectory, '..', 'defaults', 'prompts'),
++    path.join(runtimeDirectory, 'defaults', 'prompts'),
++    '/share/opencode-qol/defaults/prompts',
++  ].filter((p): p is string => Boolean(p && fs.existsSync(p)));
++  for (const candidate of bundledCandidates) {
++    searchDirs.push(candidate);
+   }
+ 
+   const readFirstPrompt = (
 diff --git a/src/marketplace/store.ts b/src/marketplace/store.ts
 index 9e283c1..0f64fd6 100644
 --- a/src/marketplace/store.ts

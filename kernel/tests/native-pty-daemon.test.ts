@@ -58,11 +58,11 @@ async function request(request: Frame) {
   finally { connection.close() }
 }
 async function create(command: string, tool: Frame = {}) {
-  const result = await request({ op: "create", program: "bash", args: ["-c", command], cwd: directory,
+  const result = await request({ op: "create_pty", program: "bash", args: ["-c", command], cwd: directory,
     title: "contract", group_id: "ses_contract", env: { QOL_TEST_ENV: "inherited-override" }, cols: 80, rows: 24,
     tool: { retainOnExit: true, projectID: "project_contract", ...tool } })
   expect(result.type).toBe("created")
-  return result.terminal as Frame
+  return result.process as Frame
 }
 async function subscribe(id: number, role = "observer") {
   const connection = new Connection()
@@ -75,7 +75,7 @@ async function subscribe(id: number, role = "observer") {
 async function exited(connection: Connection) {
   for (;;) { const frame = await connection.next(); if (frame.type === "exited") return frame }
 }
-async function info(id: number) { return (await request({ op: "list" })).terminals.find((info: Frame) => info.id === id) as Frame | undefined }
+async function info(id: number) { return (await request({ op: "list", mode: "pty" })).processes.find((info: Frame) => info.id === id) as Frame | undefined }
 async function replay(id: number) {
   const result = await request({ op: "replay", id, offset: 0 })
   expect(result.type).toBe("replay")
@@ -121,8 +121,8 @@ describe.skipIf(!binary)("real patched native daemon", () => {
   test("spawn/write interaction, defaults/env, final output, exit code and late replay", async () => {
     const terminal = await create(`printf '%s:%s\\n' "$TERM" "$QOL_TEST_ENV"; read -r answer; printf 'answer=%s\\n' "$answer"; exit 7`)
     expect(terminal.pid).toBeGreaterThan(0)
-    expect(terminal.cols).toBe(80); expect(terminal.rows).toBe(24)
-    expect(terminal.created_at).toBeGreaterThan(0)
+    expect(terminal.pty.cols).toBe(80); expect(terminal.pty.rows).toBe(24)
+    expect(terminal.started_at).toBeGreaterThan(0)
     const sub = await subscribe(terminal.id)
     expect((await request({ op: "write", id: terminal.id, data_base64: Buffer.from("hello\n").toString("base64") })).type).toBe("ok")
     expect((await exited(sub)).exit_code).toBe(7); sub.close()
@@ -136,7 +136,7 @@ describe.skipIf(!binary)("real patched native daemon", () => {
   test("real signal is preserved", async () => {
     const terminal = await create("kill -TERM $$")
     const sub = await subscribe(terminal.id); await exited(sub); sub.close()
-    expect((await info(terminal.id))?.exit_signal).toBeTruthy()
+    expect((await info(terminal.id))?.lifecycle.signal).toBeTruthy()
   })
   test("pane controller attachment and natural exit retain daemon replay", async () => {
     const terminal = await create("read -r line; printf 'pane-final\\n'")
@@ -161,7 +161,7 @@ describe.skipIf(!binary)("real patched native daemon", () => {
     expect((await request({ op: "stop", id: terminal.id })).type).toBe("ok")
     const settled = await info(terminal.id)
     expect(settled?.lifecycle.status).toBe("exited"); expect(settled?.killed).toBe(true)
-    expect(settled?.exit_signal).toBeTruthy()
+    expect(settled?.lifecycle.signal).toBeTruthy()
     expect((await replay(terminal.id)).endOffset).toBeGreaterThan(0)
     expect((await request({ op: "terminate", id: terminal.id })).type).toBe("ok")
     expect(await info(terminal.id)).toBeUndefined()
@@ -241,8 +241,8 @@ describe.skipIf(!binary)("real patched native daemon", () => {
       expect(ended?.killed).toBe(true)
       expect(ended?.timed_out).toBe(mode === "timeout")
       expect(ended?.tool.retainOnExit).toBe(mode === "timeout")
-      expect(ended?.exit_signal).toBeTruthy()
-      console.info(`native ${mode}: shell=${terminal.pid} child=${descendant} settled=${elapsed}ms childState=${after?.state ?? "absent"} signal=${ended?.exit_signal}`)
+      expect(ended?.lifecycle.signal).toBeTruthy()
+      console.info(`native ${mode}: shell=${terminal.pid} child=${descendant} settled=${elapsed}ms childState=${after?.state ?? "absent"} signal=${ended?.lifecycle.signal}`)
       expect(Buffer.from((await replay(terminal.id)).data).toString()).toContain(`CHILD_PID=${descendant}`)
       settled = true
     } finally {

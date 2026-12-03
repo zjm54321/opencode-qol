@@ -5,7 +5,7 @@ description: "Reference-image and visual-consistency prompting guidance for Open
 
 # Reference-Guided Image Prompting
 
-This reference adapts the image-prompting guidance from the Nano Banana skill. Follow the parent `image-generation` skill for execution with `experimental_image_generate`; use configured image models rather than standalone API recipes.
+This reference adapts the image-prompting guidance from the Nano Banana skill. Follow the parent `image-generation` skill for execution with `generate_image`; use configured image models rather than standalone API recipes.
 
 ## Assign reference roles
 

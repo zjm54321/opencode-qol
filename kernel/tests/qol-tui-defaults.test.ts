@@ -73,6 +73,7 @@ describe("native image generation build registration", () => {
       ["/repository/defaults/skills/start-work", "/assets/vendor/oh-my-opencode-slim/src/skills/start-work"],
       ["/repository/defaults/skills/image-generation", "/assets/vendor/oh-my-opencode-slim/src/skills/image-generation"],
       ["/repository/defaults/skills/native-ui", "/assets/vendor/oh-my-opencode-slim/src/skills/native-ui"],
+      ["/repository/defaults/skills/doc-toolchain", "/assets/vendor/oh-my-opencode-slim/src/skills/doc-toolchain"],
     ])
     expect(prepare.split('await copy(path.join(repository, "defaults"), path.join(assets, "defaults"))')).toHaveLength(2)
     expect(prepare).toContain('defaultCfg.skills = [path.join(output, "defaults/skills")]')

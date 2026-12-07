@@ -158,7 +158,7 @@
         ]
       },
       "documenter": {
-        "model": "google/gemini-3.8-flash",
+        "model": "google/gemini-4-hydrogen",
         "variant": "high",
         "skills": [
           "humanizer-zh",
@@ -176,7 +176,7 @@
         "model": [
           { "id": "anthropic/claude-opus-5-5", "variant": "high" },
           { "id": "google/gemini-4-neon", "variant": "high" },
-          { "id": "anthropic/claude-fable-5-1", "variant": "high" },
+          { "id": "anthropic/claude-fable-5-2", "variant": "high" },
           { "id": "openrouter/z-ai/glm-5.3", "variant": "high" }
         ],
         "skills": [
@@ -227,7 +227,7 @@
           { "id": "openrouter/deepseek/deepseek-v4.1-flash", "variant": "medium" },
           { "id": "openrouter/z-ai/glm-5.3-flash", "variant": "xhigh" },
           { "id": "anthropic/claude-haiku-5-5", "variant": "xhigh" },
-          { "id": "google/gemini-3.8-flash", "variant": "high" }
+          { "id": "google/gemini-4-hydrogen", "variant": "high" }
         ],
         "skills": [
           "customer-research",
@@ -244,9 +244,9 @@
         "model": [
           { "id": "anthropic/claude-opus-5-5", "variant": "high" },
           { "id": "google/gemini-4-neon", "variant": "high" },
-          { "id": "openrouter/moonshotai/kimi-k3.1-pro", "variant": "high" },
-          { "id": "openrouter/qwen/qwen-3.8-max", "variant": "high" },
-          { "id": "google/gemini-3.8-flash", "variant": "high" }
+          { "id": "openrouter/moonshotai/kimi-k3", "variant": "high" },
+          { "id": "openrouter/z-ai/glm-5.3", "variant": "high" },
+          { "id": "google/gemini-4-hydrogen", "variant": "high" }
         ],
         "skills": [
           "ui-ux-pro-max",
@@ -281,7 +281,7 @@
         "model": [
           { "id": "openai/gpt-6.2-sol", "variant": "max" },
           { "id": "anthropic/claude-opus-5-5", "variant": "high" },
-          { "id": "google/gemini-3.8-flash", "variant": "high" }
+          { "id": "google/gemini-4-hydrogen", "variant": "high" }
         ],
         "mcps": [
           "codegraph"
@@ -289,7 +289,7 @@
       },
       "documenter": {
         "model": [
-          { "id": "google/gemini-3.8-flash", "variant": "high" },
+          { "id": "google/gemini-4-hydrogen", "variant": "high" },
           { "id": "openrouter/deepseek/deepseek-v4.1-flash", "variant": "medium" },
           { "id": "openrouter/z-ai/glm-5.3", "variant": "high" },
           { "id": "anthropic/claude-haiku-5-5", "variant": "max" }
@@ -442,7 +442,7 @@
         "beta": {
           "model": [
             { "id": "google/gemini-4-neon", "variant": "high" },
-            { "id": "openrouter/moonshotai/kimi-k3.1-pro", "variant": "max" }
+            { "id": "openrouter/moonshotai/kimi-k3", "variant": "max" }
           ]
         },
         "gamma": {

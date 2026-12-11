@@ -1,0 +1,11 @@
+{
+  "enabled": true,
+  "agents": ["uncensored"],
+  "models": [],
+  "language": "zh",
+  "persona": "",
+  "destructiveGuard": false,
+  "replaceBase": true,
+  "stripGptTaste": true,
+  "stripSubstrings": []
+}

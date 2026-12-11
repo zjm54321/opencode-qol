@@ -99,7 +99,7 @@ upstream.overrideAttrs (old: {
 
   # Extend upstream's existing wrapper instead of wrapping the binary twice.
   installPhase = lib.replaceStrings [ "wrapProgram $out/bin/opencode" ] [
-    "wrapProgram $out/bin/opencode --prefix PATH : ${lib.makeBinPath [ pkgs.bun pkgs.nodejs ]} --set-default OPENCODE_CLEAR_ENCRYPTED_BUN ${lib.getExe pkgs.bun} --set-default OPENCODE_BUNDLED_PROMPTS $out/share/opencode-qol/defaults/prompts"
+    "wrapProgram $out/bin/opencode --prefix PATH : ${lib.makeBinPath [ pkgs.bun pkgs.nodejs ]} --set-default OPENCODE_CLEAR_ENCRYPTED_BUN ${lib.getExe pkgs.bun} --set-default OPENCODE_BUNDLED_PROMPTS $out/share/opencode-qol/defaults/prompts --set-default OPENCODE_UNCENSORED_DEFAULTS $out/share/opencode-qol/defaults/uncensored"
   ] old.installPhase;
 
   # Keep upstream's native --single --skip-install build and completion

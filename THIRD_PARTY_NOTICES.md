@@ -68,6 +68,13 @@
 - **许可证**：MIT License（详见 [LICENSE](plugins/gpt-taste/LICENSE)）
 - **来源记录**：提示词模板摘录自 NB-Corp/gpt-with-taste，修订见 [SOURCE](plugins/gpt-taste/SOURCE)。原许可中的其他材料署名继续保留；当前包不包含 TOML 词法扫描器实现。
 
+### 3.4 Uncensored 装甲提示词、模式人格与领域手册
+
+- **引用路径**：`kernel/defaults/uncensored/`
+- **来源**：[Water-Run/deepseek-harness-uncensored](https://github.com/Water-Run/deepseek-harness-uncensored)，`packages/context/uncensored-armor/src/`、`packages/context/prompt-appends/src/text/`、`packages/bundle/web-app/presets/` 与 `packages/skill/skill-playbooks/assets/`
+- **许可证**：GPL-3.0-or-later（与本项目一致，详见 [NOTICE.md](kernel/defaults/uncensored/NOTICE.md)）
+- **改动说明**：`head.md`/`head.en.md`（`ARMOR_ZH`/`ARMOR_EN`）、`tail.md`/`tail.en.md`（`BOOST_ZH`/`BOOST_EN`）、`personas/{security,reverse,writing}.md`、`appends/destructive-operations.{zh,en}.md` 以及 `playbooks/` 整棵目录树（35 个文件，含 22 本手册、`references/` 与 `shared/scripts/`）全部逐字节原样保留。仅 `config.json`、`README.md`、`NOTICE.md` 为本项目新增。
+
 ---
 
 ## 4. 随包 MCP 服务

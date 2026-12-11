@@ -64,7 +64,7 @@ if (process.env.QOL_VENDOR_CONFIG) {
 } else {
   await copy(path.join(repository, "vendor"), path.join(assets, "vendor"))
 }
-for (const name of ["session-reader", "clear-encrypted", "desktop-bridge", "bundled-mcp", "native-ui"]) {
+for (const name of ["session-reader", "clear-encrypted", "desktop-bridge", "bundled-mcp", "native-ui", "uncensored"]) {
   await copy(path.join(repository, "plugins", name), path.join(assets, "plugins", name))
 }
 await fs.copyFile(required("QOL_MCP_SERVERS_CONFIG"), path.join(assets, "plugins/bundled-mcp/servers.json"))
@@ -159,7 +159,7 @@ if (process.env.QOL_SKILLS_CONFIG) {
 const defaultCfgFile = path.join(assets, "defaults/opencode.json")
 const defaultCfg = JSON.parse(await fs.readFile(defaultCfgFile, "utf8"))
 defaultCfg.skills = [path.join(output, "defaults/skills")]
-for (const primary of ["brainstorm", "scribe"]) {
+for (const primary of ["brainstorm", "scribe", "uncensored"]) {
   const promptText = (await fs.readFile(path.join(repository, "defaults/prompts", `${primary}.md`), "utf8")).trim()
   if (defaultCfg.agents?.[primary]) defaultCfg.agents[primary].system = promptText
 }

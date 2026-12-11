@@ -1,0 +1,11 @@
+{
+  "name": "opencode-uncensored",
+  "version": "0.1.0",
+  "description": "Isolated system-prompt head/tail loader and on-demand skill registry for the uncensored primary agent",
+  "displayName": "Uncensored Agent Isolation",
+  "private": true,
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "main": "./src/index.ts",
+  "exports": "./src/index.ts"
+}

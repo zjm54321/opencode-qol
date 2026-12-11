@@ -9,6 +9,7 @@ let
     agents = {
       brainstorm.system = promptText "brainstorm";
       scribe.system = promptText "scribe";
+      uncensored.system = promptText "uncensored";
     };
   };
 in

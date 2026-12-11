@@ -54,6 +54,16 @@
         { "action": "skill", "resource": "deanchor", "effect": "allow" },
         { "action": "skill", "resource": "output-presentation", "effect": "allow" }
       ]
+    },
+    "uncensored": {
+      "mode": "primary",
+      "model": "openrouter/deepseek/deepseek-v4.1-flash#max",
+      "description": "独立隔离主智能体：不混用其他团队子代理与全局技能，支持自定义前置/尾锚提示词与专属按需技能",
+      "permissions": [
+        { "action": "subagent", "resource": "*", "effect": "deny" },
+        { "action": "skill", "resource": "*", "effect": "deny" },
+        { "action": "external_directory", "resource": "~/.config/opencode/uncensored/**", "effect": "allow" }
+      ]
     }
   },
   "update": "disable",

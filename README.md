@@ -81,7 +81,7 @@ Set-Location .\clients\windows
 ### 1. 声明式固化内置 Skills 矩阵 (Nix-Native Built-in Skills)
 所有外部技能均通过 `flake.nix` 声明式引入，并由 `flake.lock` 精确锁定提交版本与 narHash，构建期由 Nix 直接固化注入，**零运行时下载、零外部依赖**：
 - **工程与架构类**：
-  - `start-work`：新项目自动化工程初始化（独立工作区、会话重命名、Nix Flake 脚手架、Git 仓库、领域 Skill 自动配置、GPL/MIT 开源许可、Python 脚本规范与热重启加载）。
+  - `start-work`：全领域新项目自动化工程初始化（独立工作区、前置领域 Skill 与开源工具链外部检索及严格项目级落盘、OMO `skills_add` 增量授权、Nix Flake 脚手架、Git 仓库、GPL-3.0 / CC-BY-SA-4.0 分级许可、Python 脚本规范与按需 `opencode reload`）。
   - `architecture`：系统架构设计、边界划分与演进权衡评估（来自 Anthropic Engineering）。
   - `code-review-excellence`：高杠杆代码审查规范与合并就绪性审核（来自 W. Hobson）。
   - `web-perf`：现代 Web 性能分析、Core Web Vitals 与渲染链路优化（来自 Cloudflare）。

@@ -96,7 +96,7 @@
         ]
       },
       "oracle": {
-        "model": "openai/gpt-6.2-astra",
+        "model": "openai/gpt-6.3-astra",
         "variant": "max",
         "skills": [
           "web-perf",
@@ -207,7 +207,7 @@
       },
       "oracle": {
         "model": [
-          { "id": "openai/gpt-6.2-astra", "variant": "max" },
+          { "id": "openai/gpt-6.3-astra", "variant": "max" },
           { "id": "anthropic/claude-opus-5-5", "variant": "max" },
           { "id": "openrouter/z-ai/glm-5.3", "variant": "max" }
         ],
@@ -336,7 +336,7 @@
         ]
       },
       "oracle": {
-        "model": "openai/gpt-6.2-astra",
+        "model": "openai/gpt-6.3-astra",
         "variant": "max",
         "skills": [
           "web-perf",
@@ -420,7 +420,7 @@
       },
       "default": {
         "alpha": {
-          "model": "openai/gpt-6.2-astra",
+          "model": "openai/gpt-6.3-astra",
           "variant": "max"
         },
         "beta": {
@@ -435,7 +435,7 @@
       "default_with_fallback": {
         "alpha": {
           "model": [
-            { "id": "openai/gpt-6.2-astra", "variant": "max" },
+            { "id": "openai/gpt-6.3-astra", "variant": "max" },
             { "id": "openrouter/deepseek/deepseek-v4.1-flash", "variant": "max" }
           ]
         },
@@ -454,7 +454,7 @@
       },
       "openai": {
         "alpha": {
-          "model": "openai/gpt-6.2-astra",
+          "model": "openai/gpt-6.3-astra",
           "variant": "max"
         }
       }
@@ -589,7 +589,7 @@
     "red-team": {
       "description": "挑战：最强复述、最有力反驳、失败信号和事前验尸；不迎合",
       "model": [
-        { "id": "openai/gpt-6.2-astra", "variant": "max" }
+        { "id": "openai/gpt-6.3-astra", "variant": "max" }
       ],
       "permission": {
         "edit": "deny",
@@ -639,7 +639,7 @@
     "fact-checker": {
       "description": "核查：逐条核对事实、数字、引文和参考文献，只报问题不改稿",
       "model": [
-        { "id": "openai/gpt-6.2-astra", "variant": "high" }
+        { "id": "openai/gpt-6.3-astra", "variant": "high" }
       ],
       "permission": {
         "edit": "deny",

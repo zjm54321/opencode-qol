@@ -1,0 +1,51 @@
+# ==============================================================================
+# Patch: native-pty-global-list.patch
+# 模块: packages/protocol/src/groups/persistent-pty.ts, packages/server/src/handlers/persistent-pty.ts
+#
+# 【改动内容】
+# 1. 新增 GET /api/experimental/persistent-pty，返回所有会话的 PersistentPty.Info 列表。
+# 2. 服务端直接复用 pty.list() 与 mapUnavailable，保留原生终端状态和 tool 元数据。
+#
+# 【存在理由】
+# FluentCode 需要跨会话监控运行中的 QoL pty_spawn 后台终端，以阻止 Windows 在任务期间休眠。
+#
+# 【保障机制】
+# 只增加只读查询端点，不改变会话终端权限、生命周期或自动化行为。
+# ==============================================================================
+diff --git a/packages/protocol/src/groups/persistent-pty.ts b/packages/protocol/src/groups/persistent-pty.ts
+--- a/packages/protocol/src/groups/persistent-pty.ts
++++ b/packages/protocol/src/groups/persistent-pty.ts
+@@ -27,6 +27,17 @@ const errors = [InvalidRequestError, ServiceUnavailableError] as const
+ const terminalErrors = [PtyNotFoundError, ServiceUnavailableError] as const
+ 
+ export const PersistentPtyGroup = HttpApiGroup.make("server.experimental")
++  .add(
++    HttpApiEndpoint.get("persistentPty.listAll", "/api/experimental/persistent-pty", {
++      success: Schema.Struct({ data: Schema.Array(PersistentPty.Info) }),
++      error: [ServiceUnavailableError],
++    }).annotateMerge(
++      OpenApi.annotations({
++        identifier: "experimental.persistentPty.listAll",
++        summary: "List all persistent terminals across sessions",
++      }),
++    ),
++  )
+   .add(
+     HttpApiEndpoint.get("persistentPty.read", "/api/experimental/session/:sessionID/terminal/read", {
+       params: { sessionID: Session.ID },
+diff --git a/packages/server/src/handlers/persistent-pty.ts b/packages/server/src/handlers/persistent-pty.ts
+--- a/packages/server/src/handlers/persistent-pty.ts
++++ b/packages/server/src/handlers/persistent-pty.ts
+@@ -89,6 +89,12 @@ export const PersistentPtyHandler = HttpApiBuilder.group(Api, "server.experimental",
+       .handle("automation.pause", (ctx) => automation.pause(ctx.params.automationID))
+       .handle("automation.resume", (ctx) => automation.resume(ctx.params.automationID))
+       .handle("automation.delete", (ctx) => automation.remove(ctx.params.automationID))
++      .handle(
++        "persistentPty.listAll",
++        Effect.fnUntraced(function* () {
++          return { data: yield* pty.list().pipe(mapUnavailable) }
++        }),
++      )
+       .handle(
+         "persistentPty.read",
+         Effect.fnUntraced(function* (ctx) {

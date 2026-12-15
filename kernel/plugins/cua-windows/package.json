@@ -1,0 +1,13 @@
+{
+  "name": "opencode-cua-windows",
+  "version": "0.1.0",
+  "description": "Session-scoped Windows Computer Use RPC and tools",
+  "private": true,
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "main": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./rpc": "./src/protocol.ts"
+  }
+}

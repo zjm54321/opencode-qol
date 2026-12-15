@@ -10,6 +10,7 @@ import clearEncrypted from "./plugins/clear-encrypted/src/index.ts"
 import gptTaste from "./plugins/gpt-taste/index.js"
 import modelPolicy from "./plugins/model-policy/index.js"
 import desktopBridge from "./plugins/desktop-bridge/src/index.ts"
+import cuaWindows from "./plugins/cua-windows/src/index.ts"
 import bundledMcp from "./plugins/bundled-mcp/src/index.ts"
 import nativeUi from "./plugins/native-ui/src/index.ts"
 import uncensored from "./plugins/uncensored/src/index.ts"
@@ -26,6 +27,7 @@ function adapt(definition: EffectPlugin | PromisePlugin): EffectPlugin {
 // pre phase (matching upstream external-plugin placement) so ConfigAgentPlugin
 // in post applies global permissions (e.g. external_directory allowlists) and
 // user agent overrides to every OMO agent. Remaining QoL plugins run after post.
+// CUA installs its visibility baseline after the other agent transforms.
 export const QolPlugins: readonly EffectPlugin[] = [
   bundledMcp,
   omo,
@@ -37,6 +39,7 @@ export const QolPlugins: readonly EffectPlugin[] = [
   desktopBridge,
   nativeUi,
   uncensored,
+  cuaWindows,
 ].map(adapt)
 
 export const QolPrePlugins: readonly EffectPlugin[] = QolPlugins.slice(0, 2)

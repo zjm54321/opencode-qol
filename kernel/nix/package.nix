@@ -116,6 +116,8 @@ upstream.overrideAttrs (old: {
     cp -a "$QOL_ASSET_ROOT/." "$out/lib/opencode-qol/"
     cp -a "$QOL_ASSET_ROOT/defaults" "$out/share/opencode-qol/defaults"
     cp ${../../README.md} "$out/share/opencode-qol/README.md"
+    mkdir -p "$out/share/opencode-qol/docs"
+    cp ${../../docs/cua-windows.md} "$out/share/opencode-qol/docs/cua-windows.md"
     cp ${../../LICENSE} "$out/lib/opencode-qol/LICENSE"
     cp ${../../THIRD_PARTY_NOTICES.md} "$out/lib/opencode-qol/THIRD_PARTY_NOTICES.md"
     cp ${../package.json} "$out/lib/opencode-qol/package.json"

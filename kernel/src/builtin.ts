@@ -22,7 +22,10 @@ function adapt(definition: EffectPlugin | PromisePlugin): EffectPlugin {
   }
 }
 
-// Append after all resolved upstream post plugins; do not replace either list.
+// Canonical ordered QoL plugin list. bundledMcp + omo run at the end of core's
+// pre phase (matching upstream external-plugin placement) so ConfigAgentPlugin
+// in post applies global permissions (e.g. external_directory allowlists) and
+// user agent overrides to every OMO agent. Remaining QoL plugins run after post.
 export const QolPlugins: readonly EffectPlugin[] = [
   bundledMcp,
   omo,
@@ -35,3 +38,6 @@ export const QolPlugins: readonly EffectPlugin[] = [
   nativeUi,
   uncensored,
 ].map(adapt)
+
+export const QolPrePlugins: readonly EffectPlugin[] = QolPlugins.slice(0, 2)
+export const QolPostPlugins: readonly EffectPlugin[] = QolPlugins.slice(2)

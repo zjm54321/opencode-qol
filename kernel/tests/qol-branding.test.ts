@@ -54,30 +54,31 @@ afterAll(async () => {
 
 describe("display version", () => {
   test("appends the current QoL revision exactly once to the real base version", () => {
-    expect(mod.qolVersion("2.4.4")).toBe("2.4.4-qol.6");
-    expect(mod.qolVersion("2.4.4-qol")).toBe("2.4.4-qol.6");
-    expect(mod.qolVersion("2.4.4-qol.1")).toBe("2.4.4-qol.6");
-    expect(mod.qolVersion("2.4.4-qol.4")).toBe("2.4.4-qol.6");
-    expect(mod.qolVersion("2.4.4-qol.2")).toBe("2.4.4-qol.6");
-    expect(mod.qolVersion("2.4.4-qol.3")).toBe("2.4.4-qol.6");
-    expect(mod.qolVersion("2.4.4-qol.5")).toBe("2.4.4-qol.6");
-    expect(mod.qolVersion("2.4.4-qol.6")).toBe("2.4.4-qol.6");
-    expect(mod.qolVersion(mod.qolVersion("2.4.4"))).toBe("2.4.4-qol.6");
-    expect(mod.qolVersion("v2.4.4")).toBe("2.4.4-qol.6");
-    expect(mod.qolVersion("local")).toBe("local-qol.6");
+    expect(mod.qolVersion("2.4.4")).toBe("2.4.4-qol.7");
+    expect(mod.qolVersion("2.4.4-qol")).toBe("2.4.4-qol.7");
+    expect(mod.qolVersion("2.4.4-qol.1")).toBe("2.4.4-qol.7");
+    expect(mod.qolVersion("2.4.4-qol.4")).toBe("2.4.4-qol.7");
+    expect(mod.qolVersion("2.4.4-qol.2")).toBe("2.4.4-qol.7");
+    expect(mod.qolVersion("2.4.4-qol.3")).toBe("2.4.4-qol.7");
+    expect(mod.qolVersion("2.4.4-qol.5")).toBe("2.4.4-qol.7");
+    expect(mod.qolVersion("2.4.4-qol.6")).toBe("2.4.4-qol.7");
+    expect(mod.qolVersion("2.4.4-qol.7")).toBe("2.4.4-qol.7");
+    expect(mod.qolVersion(mod.qolVersion("2.4.4"))).toBe("2.4.4-qol.7");
+    expect(mod.qolVersion("v2.4.4")).toBe("2.4.4-qol.7");
+    expect(mod.qolVersion("local")).toBe("local-qol.7");
     expect(mod.qolVersion("")).toBe("");
   });
 
   test("follows a future core bump instead of pinning a number", () => {
-    expect(mod.qolVersion("2.5.0")).toBe("2.5.0-qol.6");
-    expect(mod.qolVersionLabel("2.5.0")).toBe("v2.5.0-qol.6");
+    expect(mod.qolVersion("2.5.0")).toBe("2.5.0-qol.7");
+    expect(mod.qolVersionLabel("2.5.0")).toBe("v2.5.0-qol.7");
     for (const line of patch.split("\n").filter((l) => l.startsWith("+"))) expect(line).not.toMatch(/\d+\.\d+\.\d+/);
   });
 
-  test("visible label is v2.4.4-qol.6 and never doubles the v or suffix", () => {
-    expect(mod.qolVersionLabel("2.4.4")).toBe("v2.4.4-qol.6");
-    expect(mod.qolVersionLabel("v2.4.4-qol.6")).toBe("v2.4.4-qol.6");
-    expect(mod.qolVersionLabel("local")).toBe("local-qol.6");
+  test("visible label is v2.4.4-qol.7 and never doubles the v or suffix", () => {
+    expect(mod.qolVersionLabel("2.4.4")).toBe("v2.4.4-qol.7");
+    expect(mod.qolVersionLabel("v2.4.4-qol.7")).toBe("v2.4.4-qol.7");
+    expect(mod.qolVersionLabel("local")).toBe("local-qol.7");
   });
 
   test("only display sites use the suffix; OPENCODE_VERSION stays the real base", () => {

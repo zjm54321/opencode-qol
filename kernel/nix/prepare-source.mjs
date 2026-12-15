@@ -407,13 +407,14 @@ await bindHostModules(graph)
 const internal = path.join(source, "packages/core/src/plugin/internal.ts")
 await replaceOnce(internal, 'import { WellKnownPlugin } from "../wellknown/plugin.js"',
   'import { WellKnownPlugin } from "../wellknown/plugin.js"\n' +
-  'import { QolPlugins } from "./qol/builtin.js"\n' +
+  'import { QolPrePlugins, QolPostPlugins } from "./qol/builtin.js"\n' +
   'import { Plugin as NativePtyPlugin } from "./qol/native-pty.js"\n' +
   'import { PersistentPty } from "../persistent-pty.js"')
 // Add the same global native service to InternalPlugin's captured requirements;
 // the registry node is shared with the host, not a second daemon instance.
 await replaceOnce(internal, "  Permission.node,", "  Permission.node,\n  PersistentPty.node,")
-await replaceOnce(internal, "post: resolve(post),", "post: [...resolve([...post, NativePtyPlugin]), ...QolPlugins],")
+await replaceOnce(internal, "pre: resolve(pre),", "pre: [...resolve(pre), ...QolPrePlugins],")
+await replaceOnce(internal, "post: resolve(post),", "post: [...resolve([...post, NativePtyPlugin]), ...QolPostPlugins],")
 
 const tuiOmoTarget = path.join(source, "packages/tui/src/plugin/omo-tui.js")
 await fs.copyFile(path.join(omo, "dist/tui2.js"), tuiOmoTarget)

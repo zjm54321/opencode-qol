@@ -70,8 +70,11 @@
   "permission": {
     "external_directory": {
       "*": "ask",
+      "/etc/nixos": "allow",
       "/etc/nixos/**": "allow",
+      "/nix/store": "allow",
       "/nix/store/**": "allow",
+      "/tmp": "allow",
       "/tmp/**": "allow"
     }
   },

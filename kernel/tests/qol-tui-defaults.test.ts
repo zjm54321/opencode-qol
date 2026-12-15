@@ -92,4 +92,23 @@ describe("native image generation build registration", () => {
     const config = await Bun.file(new URL("../defaults/opencode.json", import.meta.url)).json()
     expect(Object.keys(config).filter((key) => /image|provider|model/.test(key))).toEqual([])
   })
+
+  test("bundledMcp and omo run in core pre phase so OMO subagents inherit global external_directory permissions", async () => {
+    const builtin = await Bun.file(new URL("../src/builtin.ts", import.meta.url)).text()
+    expect(builtin).toContain("export const QolPrePlugins: readonly EffectPlugin[] = QolPlugins.slice(0, 2)")
+    expect(builtin).toContain("export const QolPostPlugins: readonly EffectPlugin[] = QolPlugins.slice(2)")
+    const prepare = await Bun.file(new URL("../nix/prepare-source.mjs", import.meta.url)).text()
+    expect(prepare).toContain('await replaceOnce(internal, "pre: resolve(pre),", "pre: [...resolve(pre), ...QolPrePlugins],")')
+    expect(prepare).toContain('await replaceOnce(internal, "post: resolve(post),", "post: [...resolve([...post, NativePtyPlugin]), ...QolPostPlugins],")')
+    const config = await Bun.file(new URL("../defaults/opencode.json", import.meta.url)).json()
+    expect(config.permission.external_directory).toMatchObject({
+      "*": "ask",
+      "/etc/nixos": "allow",
+      "/etc/nixos/**": "allow",
+      "/nix/store": "allow",
+      "/nix/store/**": "allow",
+      "/tmp": "allow",
+      "/tmp/**": "allow",
+    })
+  })
 })

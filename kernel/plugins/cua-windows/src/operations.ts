@@ -109,9 +109,9 @@ export const operations = {
   getApp: operation(z.strictObject({ selector: id }), z.strictObject({
     appHandle: id, name: note, bundleId: id.optional(), running: z.boolean(),
   }), "Resolve an app selector to an opaque app handle."),
-  launchApp: operation(app, actionResult, "Launch the selected app."),
+  launchApp: operation(app, actionResult, "Launch the selected app; single-instance apps may activate an existing window.", { systemPermission: true }),
   activate: operation(app, actionResult, "Bring the selected app to the foreground.", { systemPermission: true }),
-  show: operation(maybeWindow, actionResult.extend({ windowId: id.nullable(), foregroundChanged: z.boolean().nullable() }), "Restore the selected app window without requesting foreground activation."),
+  show: operation(maybeWindow, actionResult.extend({ windowId: id.nullable(), foregroundChanged: z.boolean().nullable() }), "Restore or surface the selected app window; requires approval even without foreground activation.", { systemPermission: true }),
   listWindows: operation(app, windows, "List the selected app's window IDs and bounds."),
   getState: operation(maybeWindow.extend({
     includeMenus: z.boolean().optional(),
@@ -139,8 +139,8 @@ export const operations = {
   }), actionResult, "Select text in a UIA element or place the cursor beside it."),
   typeText: operation(maybeWindow.extend({ text }), actionResult, "Type text in the target app or window.", { systemPermission: true }),
   paste: operation(maybeWindow.extend({ text, format: z.enum(["text", "html"]).optional() }), actionResult, "Paste text or HTML into the target app or window.", { systemPermission: true }),
-  pressKey: operation(maybeWindow.extend({ ...system, key: id, modifiers: z.array(id).max(8).optional() }), actionResult, "Press and release a key or chord.", { systemOption: true }),
-  sendKeyEvent: operation(maybeWindow.extend({ ...system, key: id, direction }), actionResult, "Send an individual key-down or key-up event.", { systemOption: true }),
+  pressKey: operation(maybeWindow.extend({ ...system, key: id, modifiers: z.array(id).max(8).optional() }), actionResult, "Press and release a key or chord; may focus the target window.", { systemOption: true, systemPermission: true }),
+  sendKeyEvent: operation(maybeWindow.extend({ ...system, key: id, direction }), actionResult, "Send an individual key-down or key-up event; may focus the target window.", { systemOption: true, systemPermission: true }),
   scroll: operation(z.union([absolute.extend(scroll), relative.extend(scroll)]), actionResult, "Scroll the target window at a point.", { systemPermission: true }),
   drag: operation(z.union([
     drag.extend({ relative: z.literal(false).optional(), fromX: pixel, fromY: pixel, toX: pixel, toY: pixel }),

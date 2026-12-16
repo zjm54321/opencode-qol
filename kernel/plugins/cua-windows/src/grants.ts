@@ -4,8 +4,14 @@ import { SessionID } from "./protocol.ts";
 
 export const VISIBILITY = "cua_attachment";
 export const SKILL_ID = "cua";
+export const AGENT_ID = "cua";
 export const GRANT_PREFIX = "grant:";
-const access = [{ action: VISIBILITY, resource: "*" }, { action: "skill", resource: SKILL_ID }] as const;
+const access = [
+  { action: VISIBILITY, resource: "*" },
+  { action: "skill", resource: SKILL_ID },
+  { action: "subagent", resource: AGENT_ID },
+] as const;
+export const noRecursion: Rule = { action: "subagent", resource: "*", effect: "deny" };
 
 export interface Rule {
   readonly action: string;
@@ -17,9 +23,12 @@ const granted: readonly Rule[] = access.map((rule) => ({ ...rule, effect: "allow
 const isGrant = (rule: Rule) =>
   rule.effect === "allow" && access.some(({ action, resource }) => action === rule.action && resource === rule.resource);
 
-export function reconcilePermissions(permissions: readonly Rule[] = [], allow: boolean): Rule[] | undefined {
-  const next = permissions.filter((rule) => !isGrant(rule));
-  if (allow) next.push(...granted);
+export function reconcilePermissions(permissions: readonly Rule[] = [], allow: boolean, child = false, cua = false): Rule[] | undefined {
+  const denial = child ? cua ? noRecursion : baseline[2]! : undefined;
+  const next = permissions.filter((rule) => !isGrant(rule) && !(denial &&
+    rule.action === denial.action && rule.resource === denial.resource && rule.effect === denial.effect));
+  if (allow) next.push(...granted.filter((rule) => !child || rule.action !== "subagent"));
+  if (denial) next.push(denial);
   return next.length === permissions.length && next.every((rule, index) => {
     const previous = permissions[index];
     return previous && rule.action === previous.action && rule.resource === previous.resource && rule.effect === previous.effect;
@@ -32,12 +41,14 @@ export interface Location {
 }
 export interface SessionRecord {
   readonly parentID?: string;
+  readonly agent?: string;
   readonly location: Location;
   readonly permissions?: readonly Rule[];
 }
 export interface GrantStore {
   readonly getSession: (sessionID: string) => Promise<SessionRecord | undefined>;
   readonly setPermissions: (sessionID: string, permissions: readonly Rule[]) => Promise<void>;
+  readonly interrupt?: (sessionID: string) => Promise<void>;
   readonly storage: {
     readonly get: (key: string) => Promise<unknown>;
     readonly set: (key: string, value: GrantOwner) => Promise<void>;
@@ -78,7 +89,7 @@ export function makeGrants(store: GrantStore, location: Location, now: () => num
       if (allow) throw new Error("CUA session no longer exists.");
       return;
     }
-    const next = reconcilePermissions(current.permissions, allow);
+    const next = reconcilePermissions(current.permissions, allow, current.parentID !== undefined, current.agent === AGENT_ID);
     if (next) await store.setPermissions(sessionID, next);
   };
   const remember = (sessionID: string, expiresAt: number) =>
@@ -115,11 +126,11 @@ export function makeGrants(store: GrantStore, location: Location, now: () => num
         after = page.next;
       } while (after !== undefined);
     },
-    async scrub(sessionID: string) {
+    async scrub(sessionID: string, allowChild = false) {
       const session = await store.getSession(sessionID);
-      if (!session?.permissions?.some(isGrant)) return;
-      // A child inherits permissions at creation, never the parent's desktop connection.
-      if (session.parentID !== undefined) await write(sessionID, false, session);
+      if (!session) return;
+      if (session.parentID !== undefined) await write(sessionID, allowChild && session.agent === AGENT_ID, session);
+      else if (!session.permissions?.some(isGrant)) return;
       else if (!await foreign(sessionID)) await revoke(sessionID);
     },
   };

@@ -1,8 +1,9 @@
 import type { Plugin } from "@opencode/plugin/promise/plugin";
 import type { Session } from "@opencode/schema/session";
 import type { Skill } from "@opencode/schema/skill";
+import { registerAgent, updateCatalog } from "./agent.ts";
 import { CuaRpcError, makeConnection } from "./connection.ts";
-import { baseline, SKILL_ID, VISIBILITY } from "./grants.ts";
+import { AGENT_ID, SKILL_ID, VISIBILITY } from "./grants.ts";
 import { definition, PLUGIN_ID } from "./protocol.ts";
 import { cuaTools, namespace, skill } from "./tools.ts";
 
@@ -24,6 +25,7 @@ export default {
         }
       },
       setPermissions: async (sessionID, permissions) => { await ctx.session.update({ sessionID: sessionID as Session.ID, permissions }); },
+      interrupt: async (sessionID) => { await ctx.session.interrupt({ sessionID: sessionID as Session.ID }); },
       storage: ctx.storage,
     }, {
       directory: ctx.location.directory,
@@ -35,15 +37,41 @@ export default {
 
     const expiry = new AbortController();
     await connection.reconcile();
-    await ctx.agent.transform((editor) => {
-      for (const agent of editor.list()) agent.permissions.push(...baseline);
-    });
+    await ctx.agent.transform(registerAgent);
     await ctx.session.hook("prompt", async ({ sessionID }) => {
-      await connection.scrub(sessionID).catch(() => warn("Could not scrub stale CUA visibility before a prompt."));
+      await connection.scrub(sessionID);
+      const session = await ctx.session.get({ sessionID });
+      if (session.agent === AGENT_ID && !await connection.authorizeSkill(sessionID)) {
+        throw new Error("No Windows CUA desktop is attached to this session.");
+      }
     });
-    await ctx.permission.hook("evaluate", (event) => {
-      if (event.action !== VISIBILITY && (event.action !== "skill" || !event.resources.includes(SKILL_ID))) return;
-      if (!connection.authorizeSkill(event.sessionID)) {
+    for (const name of ["context", "compaction", "generate"] as const) {
+      await ctx.session.hook(name, async (event) => {
+        await connection.scrub(event.sessionID);
+        if (event.agent === AGENT_ID && !await connection.authorizeSkill(event.sessionID)) {
+          throw new Error("No Windows CUA desktop is attached to this session.");
+        }
+        updateCatalog(event.tools, await connection.authorizeSubagent(event.sessionID), event.agent === AGENT_ID);
+      });
+    }
+    await ctx.tool.hook("execute.before", async (event) => {
+      if (event.agent === AGENT_ID && event.tool === "subagent") {
+        throw new Error("The cua agent cannot spawn subagents.");
+      }
+      if (event.tool === "subagent" && typeof event.input === "object" && event.input !== null &&
+        "agent" in event.input && event.input.agent === AGENT_ID && !await connection.authorizeSubagent(event.sessionID)) {
+        throw new Error("No Windows CUA desktop is attached to this root session.");
+      }
+      if (event.agent === AGENT_ID && !await connection.authorizeSkill(event.sessionID)) {
+        throw new Error("No Windows CUA desktop is attached to this session.");
+      }
+    });
+    await ctx.permission.hook("evaluate", async (event) => {
+      const subagent = event.action === "subagent" && (event.agent === AGENT_ID || event.resources.includes(AGENT_ID));
+      if (!subagent && event.action !== VISIBILITY && (event.action !== "skill" || !event.resources.includes(SKILL_ID))) return;
+      const allowed = subagent ? event.agent !== AGENT_ID && await connection.authorizeSubagent(event.sessionID)
+        : await connection.authorizeSkill(event.sessionID);
+      if (!allowed) {
         event.effect = "deny";
         event.message = "No Windows CUA desktop is attached to this session.";
       }

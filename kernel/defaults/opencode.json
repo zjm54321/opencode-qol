@@ -55,6 +55,14 @@
         { "action": "skill", "resource": "output-presentation", "effect": "allow" }
       ]
     },
+    "cua": {
+      "mode": "subagent",
+      "model": "openrouter/deepseek/deepseek-v4.1-flash",
+      "description": "Windows desktop automation through the live attached CUA channel",
+      "permissions": [
+        { "action": "subagent", "resource": "*", "effect": "deny" }
+      ]
+    },
     "uncensored": {
       "mode": "primary",
       "model": "openrouter/deepseek/deepseek-v4.1-flash#max",

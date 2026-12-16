@@ -17,6 +17,8 @@ export const Attach = z.strictObject({
   protocolVersion: z.literal(PROTOCOL_VERSION),
   sessionID: SessionID,
   directory: z.string().min(1).max(4096),
+  replaceConnectionID: connectionID.optional(),
+  clientInstanceID: label.optional(),
   clientName: label.optional(),
   clientVersion: label.optional(),
   helperVersion: label.optional(),

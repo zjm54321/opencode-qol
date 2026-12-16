@@ -4,15 +4,15 @@ let
     type = "github";
     owner = "NixOS";
     repo = "nixpkgs";
-    rev = "e21fec321d73511849707a7585e4ea155ee4bf40";
-    narHash = "sha256-ySrWnmZB5UsZTYGHHnBjllT05O5iFjElCRS+mabtfP0=";
+    rev = "0e38b80e89954d74990f056730ca713b6d95cdd6";
+    narHash = "sha256-9v7b6pvlx1WyNgmmyRbquy/NZUev21epOQBK3x6jFUM=";
   });
   tools = import toolsSource { inherit (pkgs.stdenv.hostPlatform) system; };
   inherit (tools) lib;
   upstreamCodegraph = tools.codegraph;
   nixos = tools.mcp-nixos;
   codegraphLicense = tools.fetchurl {
-    url = "https://raw.githubusercontent.com/colbymchenry/codegraph/v1.6.2/LICENSE";
+    url = "https://raw.githubusercontent.com/colbymchenry/codegraph/v1.6.7/LICENSE";
     hash = "sha256-5tmPmMZmvr4GWsJJKgoZIyzDGNTWe6w8pC/7d7rMiAk=";
   };
   # Upstream's release keeps dependency licenses under lib/node_modules, but its
@@ -46,7 +46,7 @@ let
     };
   };
 in
-assert upstreamCodegraph.version == "1.6.2";
+assert upstreamCodegraph.version == "1.6.7";
 assert nixos.version == "3.0.2";
 {
   config = tools.writeText "opencode-qol-mcp-servers.json" (builtins.toJSON servers);

@@ -1,5 +1,5 @@
 {
-  "$schema": "https://unpkg.com/oh-my-opencode-slim@3.0.8/oh-my-opencode-slim.schema.json",
+  "$schema": "https://unpkg.com/oh-my-opencode-slim@3.0.9/oh-my-opencode-slim.schema.json",
   "autoUpdate": false,
   "presets": {
     "free": {

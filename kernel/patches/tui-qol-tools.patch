@@ -63,7 +63,7 @@ index f7f2982..b4e9043 100644
        }))
      return [
 diff --git a/packages/tui/src/mini/tool.ts b/packages/tui/src/mini/tool.ts
-index e911aef..576aaa3 100644
+index 83ce7f2..a263ae6 100644
 --- a/packages/tui/src/mini/tool.ts
 +++ b/packages/tui/src/mini/tool.ts
 @@ -26,6 +26,7 @@ import {
@@ -154,10 +154,10 @@ index e911aef..576aaa3 100644
  
  function key(name: string): name is ToolName {
 diff --git a/packages/tui/src/routes/session/index.tsx b/packages/tui/src/routes/session/index.tsx
-index ce5d3cb..62a79b9 100644
+index 13d2ac5..4957871 100644
 --- a/packages/tui/src/routes/session/index.tsx
 +++ b/packages/tui/src/routes/session/index.tsx
-@@ -99,6 +99,7 @@ import { getScrollAcceleration } from "../../util/scroll"
+@@ -102,6 +102,7 @@ import { getScrollAcceleration } from "../../util/scroll"
  import { collapseShellOutput, collapseToolOutput } from "../../util/collapse-tool-output"
  import { Keymap, type KeymapCommand } from "../../context/keymap"
  import { usePathFormatter } from "../../context/path-format"
@@ -165,7 +165,7 @@ index ce5d3cb..62a79b9 100644
  import { useLocation } from "../../context/location"
  import { Slot } from "../../plugin/render"
  import { usePlugin } from "../../plugin/context"
-@@ -2622,6 +2623,9 @@ function ToolPart(props: { part: SessionMessageAssistantTool; images?: boolean }
+@@ -2909,6 +2910,9 @@ function ToolPart(props: { part: SessionMessageAssistantTool; messageID: string;
        <Match when={display() === "skill"}>
          <Skill {...toolprops} />
        </Match>
@@ -175,7 +175,7 @@ index ce5d3cb..62a79b9 100644
        <Match when={true}>
          <GenericTool {...toolprops} />
        </Match>
-@@ -3248,6 +3252,49 @@ function WebFetch(props: ToolProps) {
+@@ -3557,6 +3561,49 @@ function WebFetch(props: ToolProps) {
    )
  }
  
@@ -226,18 +226,18 @@ index ce5d3cb..62a79b9 100644
    const ctx = use()
    const provider = createMemo(() => stringValue(props.metadata.provider))
 diff --git a/packages/tui/src/routes/session/message-parts.tsx b/packages/tui/src/routes/session/message-parts.tsx
-index 5a7af35..1b73102 100644
+index ee71942..98bdec2 100644
 --- a/packages/tui/src/routes/session/message-parts.tsx
 +++ b/packages/tui/src/routes/session/message-parts.tsx
-@@ -17,6 +17,7 @@
- import { canonicalToolName } from "../../util/tool-display"
+@@ -23,6 +23,7 @@ import { canonicalToolName } from "../../util/tool-display"
  import { useSessionLinks } from "../../ui/session-link"
+ import { useInlineMath } from "../../ui/inline-math"
  import { useFindHighlight } from "./find-view"
 +import { QOL_TOOL_DISPLAYS } from "../../util/qol-tool-display"
  
  export const INLINE_TOOL_ICON_WIDTH = 2
  
-@@ -35,6 +36,7 @@ const toolDisplays = new Set([
+@@ -41,6 +42,7 @@ const toolDisplays = new Set([
    "todowrite",
    "question",
    "skill",

@@ -3,10 +3,10 @@
 # 模块: packages/core/src/persistent-pty/daemon.ts, packages/core/src/persistent-pty/index.ts, packages/schema/src/persistent-pty.ts
 #
 # 【改动内容】
-# 1. 协议升版：将 OpenCode v2.4.4 Persistent PTY 通信协议从 Version 9 升级至 Version 10。
+# 1. 协议升版：将 OpenCode v2.5.1 Persistent PTY 通信协议从 Version 9 升级至 Version 10。
 # 2. 协议载荷扩充：ProcessInfo 扩充 tool 元数据、killed、timed_out、termination_error 字段；
 #    WireResponse 补充独立 replay 响应；PersistentPty 服务暴露 write、replay 与 stop 桥接。
-# 3. 复用 v2.4.4 原生字段：started_at 直接映射至 createdAt，lifecycle.signal 直接映射至 exitSignal；
+# 3. 复用 v2.5.1 原生字段：started_at 直接映射至 createdAt，lifecycle.signal 直接映射至 exitSignal；
 #    保留 retainOnExit 退出不自动清理语义与 Schema 容错。
 # ==============================================================================
 diff --git a/packages/core/src/persistent-pty/daemon.ts b/packages/core/src/persistent-pty/daemon.ts
@@ -49,10 +49,10 @@ index 9ef2662..5890bb3 100644
      type: Schema.Literal("pong"),
      instance_id: Schema.String,
 diff --git a/packages/core/src/persistent-pty/index.ts b/packages/core/src/persistent-pty/index.ts
-index dab9499..596c364 100644
+index a41a061..744ce11 100644
 --- a/packages/core/src/persistent-pty/index.ts
 +++ b/packages/core/src/persistent-pty/index.ts
-@@ -138,8 +138,14 @@ export interface Interface {
+@@ -133,8 +133,14 @@ export interface Interface {
        readonly env: Readonly<Record<string, string>>
        readonly cols?: number
        readonly rows?: number
@@ -67,7 +67,7 @@ index dab9499..596c364 100644
    readonly resize: (
      id: Pty.ID,
      cols: number,
-@@ -161,6 +167,8 @@ export interface Interface {
+@@ -156,6 +162,8 @@ export interface Interface {
    ) => Effect.Effect<void, NotFoundError | UnavailableError>
    readonly rename: (id: Pty.ID, title: string | null) => Effect.Effect<Info, NotFoundError | UnavailableError>
    readonly snapshot: (id: Pty.ID) => Effect.Effect<Snapshot, NotFoundError | UnavailableError>
@@ -76,7 +76,7 @@ index dab9499..596c364 100644
    readonly read: (sessionID: Session.ID, lines?: number) => Effect.Effect<ReadResult | null, UnavailableError>
    readonly remove: (id: Pty.ID) => Effect.Effect<void, NotFoundError | UnavailableError>
    readonly shutdown: () => Effect.Effect<void, UnavailableError>
-@@ -254,6 +262,7 @@ const makeLayer = (options: Options = {}) =>
+@@ -247,6 +255,7 @@ const makeLayer = (options: Options = {}) =>
              env: input.env,
              cols: input.cols ?? 80,
              rows: input.rows ?? 24,
@@ -84,7 +84,7 @@ index dab9499..596c364 100644
            },
            true,
          )
-@@ -272,6 +281,12 @@ const makeLayer = (options: Options = {}) =>
+@@ -265,6 +274,12 @@ const makeLayer = (options: Options = {}) =>
            current.set(terminal.sessionID, id)
          })
  
@@ -97,7 +97,7 @@ index dab9499..596c364 100644
        const resize = (id: Pty.ID, cols: number, rows: number, attachmentID?: string) =>
          command(id, "resize", { attachment_id: attachmentID ?? null, cols, rows })
  
-@@ -295,6 +310,25 @@ const makeLayer = (options: Options = {}) =>
+@@ -288,6 +303,25 @@ const makeLayer = (options: Options = {}) =>
          return renamed
        })
  
@@ -123,7 +123,7 @@ index dab9499..596c364 100644
        const snapshot = Effect.fnUntraced(function* (id: Pty.ID) {
          yield* get(id)
          const response = yield* request(daemon, { op: "snapshot", id: fromID(id) })
-@@ -412,12 +446,12 @@ const makeLayer = (options: Options = {}) =>
+@@ -405,12 +439,12 @@ const makeLayer = (options: Options = {}) =>
          id: Pty.ID,
          input: Parameters<Interface["attach"]>[1],
        ) {
@@ -138,7 +138,7 @@ index dab9499..596c364 100644
                input.onEvent(event)
              },
            })
-@@ -493,11 +527,14 @@ const makeLayer = (options: Options = {}) =>
+@@ -480,11 +514,14 @@ const makeLayer = (options: Options = {}) =>
          list,
          get,
          create,
@@ -153,7 +153,7 @@ index dab9499..596c364 100644
          read,
          remove,
          shutdown,
-@@ -577,6 +614,12 @@ function toInfo(value: ProcessInfo): Info {
+@@ -563,6 +600,12 @@ function toInfo(value: ProcessInfo): Info {
      }),
      // Terminals are always created with a session ID as their group.
      sessionID: Session.ID.make(value.group_id),

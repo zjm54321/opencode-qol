@@ -32,7 +32,7 @@ let
   # Keep the official dependency graph; avoid Bun 1.4.2's
   # streaming download/extraction stall and make fetch failures bounded/visible.
   nodeModules = opencode.packages.${system}.opencode.node_modules.overrideAttrs (old: {
-    outputHash = "sha256-9UT1bxXzWyavSQuQed8P7jBGd21qIPQYIA7fnn2K2jI=";
+    outputHash = "sha256-DnYqeOBQPbAoC2X6xAHTzvKLSrX3ns3y6Asi9fpJAu8=";
     BUN_FEATURE_FLAG_DISABLE_STREAMING_INSTALL = "1";
     BUN_CONFIG_HTTP_IDLE_TIMEOUT = "45";
     BUN_CONFIG_HTTP_RETRY_COUNT = "2";

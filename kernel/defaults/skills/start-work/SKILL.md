@@ -1,6 +1,6 @@
 ---
 name: start-work
-description: Initialize and bootstrap new projects across any domain (software, CAD/3D printing, hardware/PCB, firmware, data, docs) with isolated workspace, mandatory external & local project-level domain skill discovery, Nix Flake scaffolding, Git, licensing (GPL-3.0 / CC-BY-SA-4.0), and targeted opencode reload before implementation. Use whenever starting a new project, scaffolding a repository from scratch, or setting up a dedicated engineering workspace.
+description: Initialize and bootstrap new projects across any domain (software, CAD/3D printing, hardware/PCB, firmware, data, docs) with isolated workspace, mandatory external & local domain skill discovery, Nix Flake-managed symlinked skills (zero repo pollution, store deduplication, GC-friendly), Git, licensing (GPL-3.0 / CC-BY-SA-4.0), and targeted opencode reload before implementation. Use whenever starting a new project, scaffolding a repository from scratch, or setting up a dedicated engineering workspace.
 ---
 
 # Start Work
@@ -42,17 +42,74 @@ Execute this workflow before writing functional code, building custom tools/view
    - Run targeted `websearch` queries (or a focused read-only `@explorer` recon) to look for existing agent skills, plugins, and ready-made open-source toolchains:
      - Search patterns: `<domain/tool> agent skill github`, `<domain/tool> opencode claude code skill`, `site:skills.sh <domain/tool>`, and `<domain/tool> open source workflow/viewer/plugin` (for example, `earthtojake/text-to-cad` for `build123d` CAD + 3D printing).
    - **Mandatory Discovery Summary**: Report concisely to the user what keywords were searched, which candidate skills/toolchains were found (with URLs), and what is adopted or skipped. If no external skill matches, state explicitly what was queried and why nothing matched — never silently skip this step.
-4. **Install Adopted Skills Strictly at Project Level**:
+4. **Inspect Before Adopting (No Global Installs, No Vendoring into Git)**:
+   - Inspect third-party `SKILL.md` instructions and scripts before adopting them.
    - **NEVER install external skills globally** (do not write to `~/.config/opencode/skills/`, `~/.agents/skills/`, `~/.claude/skills/`, or run global installer scripts that mutate user-wide agent directories or configs).
-   - Place adopted skills exclusively inside the project workspace at:
+   - **NEVER copy third-party skill files into Git**: record the upstream repository URL and skill subpaths (e.g., `github:earthtojake/text-to-cad` → `skills/cad`, `skills/print3d`) so Phase 3 declares them declaratively in `flake.nix` and symlinks them from `/nix/store`.
+
+## Phase 3: Git, Declarative Nix Flake (Toolchain + Symlinked Skills) & Scaffolding
+
+Prepare the full project scaffolding upfront before diving into functional implementation, incorporating all external skills and companion CLI/runtime requirements discovered in Phase 2.
+
+1. **Initialize Git & Clean `.gitignore`**:
+   - Run `git init -b main` in `<project-path>`.
+   - Create a `.gitignore` suited to the stack (ignore `.venv/`, caches, build outputs, temporary exports, secrets, and **`/.opencode/skills`**).
+   - **Repository cleanliness rule**:
+     - Always keep `/.opencode/skills` **gitignored** — external third-party skills live in `/nix/store` and are only symlinked into `.opencode/skills`, never committed to the project's Git history.
+     - If the project authors its own repository-specific skill (owned by this repo), place it under `.opencode/skill/<name>/SKILL.md` (singular `skill/`, scanned natively by OpenCode and tracked in Git) so it stays decoupled from the gitignored `.opencode/skills` Nix symlink.
+2. **Construct Declarative `flake.nix` (Toolchain + Nix-Managed Skills)**:
+   - Declare adopted external skill repositories as `flake = false` inputs in `flake.nix` (pinned in `flake.lock`). Multiple projects sharing the same upstream skill revision automatically deduplicate to a single `/nix/store` copy.
+   - Assemble adopted skills with `pkgs.linkFarm "project-skills"` as `packages.${system}.skills`, and refresh the symlink in `devShells.${system}.default.shellHook`:
+     ```nix
+     {
+       inputs = {
+         nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+         text-to-cad = {
+           url = "github:earthtojake/text-to-cad";
+           flake = false;
+         };
+       };
+
+       outputs = { nixpkgs, text-to-cad, ... }:
+         let
+           system = "x86_64-linux";
+           pkgs = import nixpkgs { inherit system; };
+           projectSkills = pkgs.linkFarm "project-skills" [
+             { name = "cad"; path = "${text-to-cad}/skills/cad"; }
+             { name = "print3d"; path = "${text-to-cad}/skills/print3d"; }
+           ];
+         in {
+           packages.${system}.skills = projectSkills;
+           devShells.${system}.default = pkgs.mkShell {
+             packages = [
+               pkgs.python3
+               # Required compilers, runtimes, linters, formatters, and skill companion CLIs
+             ];
+             shellHook = ''
+               mkdir -p .opencode
+               if [ "$(readlink .opencode/skills 2>/dev/null)" != "${projectSkills}" ]; then
+                 ln -sfn "${projectSkills}" .opencode/skills
+               fi
+             '';
+           };
+         };
+     }
      ```
-     <project-path>/.opencode/skills/<skill-name>/SKILL.md
+     (If no external skills are adopted in Phase 2, omit the skill inputs and `projectSkills` linkFarm.)
+   - Run `nix flake lock` (use `path:.` before the first commit so Nix sees untracked `flake.nix`).
+   - **Shell execution note**: `opencode reload` does not change the running OpenCode server's inherited `PATH`; execute project toolchain commands via `nix develop --command ...` (or inside the project's devShell).
+3. **Materialize Skills as a Nix GC-Root Symlink**:
+   - When external skills were declared in `flake.nix`, materialize `.opencode/skills` with:
+     ```bash
+     mkdir -p .opencode
+     nix build path:.#skills -o .opencode/skills
      ```
-     (include required sibling files such as `references/` or `scripts/` from that skill).
-   - Inspect third-party `SKILL.md` instructions and scripts before using them. If a skill requires a companion CLI or runtime, declare it in the project's `flake.nix` or project-local virtual environment rather than globally.
-5. **Assign Project Skills to Specialists (When Needed)**:
-   - OpenCode automatically hot-loads `<project-path>/.opencode/skills/*/SKILL.md` for agents granted `"*"` (such as `orchestrator`).
-   - If specialist subagents (`@fixer`, `@designer`, `@oracle`, `@explorer`, `@documenter`, etc.) need the new project skill(s) or project MCP(s), configure `<project-path>/.opencode/oh-my-opencode-slim.jsonc`.
+   - Why `-o .opencode/skills`: Nix automatically registers an indirect GC root so `nix-collect-garbage` keeps the skills alive while the project exists, and automatically reclaims them once the project is deleted or upgraded. On a fresh clone or after cleanup, running `nix build .#skills -o .opencode/skills` (or entering `nix develop`) restores all project skills immediately.
+   - OpenCode natively resolves and watches `.opencode/skills` symlinks into `/nix/store` and hot-reloads when the symlink target updates.
+   - Only if an adopted skill truly has no fetchable Git/tarball source usable by Nix, place it under `.opencode/skills/<name>/` and still keep `/.opencode/skills` gitignored.
+4. **Assign Project Skills to Specialists (When Needed)**:
+   - OpenCode automatically hot-loads `.opencode/skills/*/SKILL.md` for agents granted `"*"` (such as `orchestrator`).
+   - If specialist subagents (`@fixer`, `@designer`, `@oracle`, `@explorer`, `@documenter`, etc.) need the project skill(s) or project MCP(s), configure `<project-path>/.opencode/oh-my-opencode-slim.jsonc`.
    - **NEVER overwrite inherited `skills` arrays**: OMO replaces arrays when `"skills"` is set directly. Always use OMO's additive directives — **`skills_add`** or **`skills_include_local: true`** — so specialists retain all global baseline skills:
      ```jsonc
      {
@@ -66,19 +123,8 @@ Execute this workflow before writing functional code, building custom tools/view
        }
      }
      ```
-
-## Phase 3: Git, Nix Flake & Project Scaffolding
-
-Prepare the full project scaffolding upfront before diving into functional implementation, incorporating any CLI/runtime requirements discovered in Phase 2.
-
-1. **Initialize Git**:
-   - Run `git init -b main` in `<project-path>`.
-   - Create a `.gitignore` suited to the stack (ignore `.venv/`, caches, build outputs, temporary exports, and secrets; keep `.opencode/skills/` and `.opencode/oh-my-opencode-slim.jsonc` tracked).
-2. **Construct Declarative `flake.nix`**:
-   - Create a standalone `flake.nix` with a reproducible `devShells.default` including required compilers, runtimes, linters, formatters, and CLIs.
-   - Run `nix flake lock` to lock inputs.
-   - **Shell execution note**: `opencode reload` does not change the running OpenCode server's inherited `PATH`; execute project toolchain commands via `nix develop --command ...` (or inside the project's devShell).
-3. **Automation Scripting Standard**:
+   - For public open-source repositories where even `.opencode/oh-my-opencode-slim.jsonc` should stay out of Git history, exclude it locally via `.git/info/exclude` instead of committing it.
+5. **Automation Scripting Standard**:
    - **Prioritize Python 3**: For multi-step build helpers, data parsers, geometry/export pipelines, or maintenance scripts, write clean Python 3 scripts (e.g., under `scripts/` or `tools/`) and include Python in `flake.nix`.
 
 ## Phase 4: Open-Source Licensing
@@ -95,19 +141,19 @@ Prepare the full project scaffolding upfront before diving into functional imple
 ## Phase 5: Initial Baseline Git Commit
 
 1. **Stage & Verify Files**:
-   - Run `git status` to ensure no temporary files, caches, large generated binaries, or secrets are tracked.
+   - Run `git status` to confirm `/.opencode/skills` (external Nix symlink), caches, large generated binaries, and secrets are **not** staged — only clean declarative scaffolding (`flake.nix`, `flake.lock`, `.gitignore`, `LICENSE`, etc.).
 2. **Create Baseline Commit**:
    - Commit the complete initial scaffolding:
      ```bash
      git add .
-     git commit -m "chore: initial project scaffolding with skills, flake, config, and license"
+     git commit -m "chore: initial project scaffolding with flake, config, and license"
      ```
 
 ## Phase 6: Targeted Environment Reload & Verification
 
 1. **Check Whether Reload Is Needed**:
    - **Auto hot-loads (no reload required)**:
-     - Project-local skills under `.opencode/skills/<name>/SKILL.md` (or `.agents/skills/`).
+     - Project-local Nix symlink `.opencode/skills` (and symlink target updates via `nix build .#skills -o .opencode/skills`) as well as `.opencode/skill/` and `.agents/skills/`.
      - Project-level `.opencode/opencode.json` (including MCP definitions).
    - **Requires reload**:
      - Creating or editing `.opencode/oh-my-opencode-slim.jsonc` (OMO does not hot-reload the agent registry, prompts, or specialist `skills_add` / `mcps` grants).
@@ -118,4 +164,4 @@ Prepare the full project scaffolding upfront before diving into functional imple
      ```
      directly via shell (do **not** rely on `/restart`, which is not a native OpenCode v2 command). Active sessions resume cleanly at the next step boundary with updated specialist grants.
 3. **Begin Implementation**:
-   - Proceed into the actual implementation passes with the discovered domain skills, reproducible Nix devShell, and project configuration active.
+   - Proceed into the actual implementation passes with the Nix-linked domain skills, reproducible Nix devShell, and project configuration active.

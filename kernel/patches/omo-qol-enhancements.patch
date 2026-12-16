@@ -20,7 +20,7 @@
 # 所有改动完全基于 OMO 原生的 Registry、Store 与 Loader 机制扩展，通过纯 Nix 构建期 patch 应用。
 # ==============================================================================
 diff --git a/src/cli/custom-skills-registry.ts b/src/cli/custom-skills-registry.ts
-index 0eb6a43..1244c4b 100644
+index 0eb6a43..365b5d6 100644
 --- a/src/cli/custom-skills-registry.ts
 +++ b/src/cli/custom-skills-registry.ts
 @@ -93,4 +93,154 @@ export const CUSTOM_SKILLS: CustomSkill[] = [
@@ -179,7 +179,7 @@ index 0eb6a43..1244c4b 100644
 +  },
  ];
 diff --git a/src/config/loader.ts b/src/config/loader.ts
-index 4d9c0b1..8b6f2e9 100644
+index 46e6d73..7c20555 100644
 --- a/src/config/loader.ts
 +++ b/src/config/loader.ts
 @@ -1,5 +1,6 @@
@@ -189,11 +189,10 @@ index 4d9c0b1..8b6f2e9 100644
  import { stripComments } from 'jsonc-parser';
  import { DEFAULT_DISABLED_AGENTS } from './constants';
  import { COUNCIL_CONFIG_KEYS } from './council-schema';
-@@ -1039,6 +1040,19 @@ export function loadAgentPrompt(
-   // User root dirs
+@@ -1049,6 +1050,19 @@ export function loadAgentPrompt(
    for (const userDir of getConfigSearchDirs()) {
      searchDirs.push(path.join(userDir, PROMPTS_DIR_NAME));
-+  }
+   }
 +  // QoL bundled prompts (lowest precedence: project > user > bundled).
 +  const envPrompts = process.env.OPENCODE_BUNDLED_PROMPTS?.trim();
 +  const runtimeDirectory = path.dirname(fileURLToPath(import.meta.url));
@@ -206,11 +205,12 @@ index 4d9c0b1..8b6f2e9 100644
 +  ].filter((p): p is string => Boolean(p && fs.existsSync(p)));
 +  for (const candidate of bundledCandidates) {
 +    searchDirs.push(candidate);
-   }
++  }
  
    const readFirstPrompt = (
+     suffix: string,
 diff --git a/src/marketplace/store.ts b/src/marketplace/store.ts
-index 9e283c1..0f64fd6 100644
+index 9e283c1..a260998 100644
 --- a/src/marketplace/store.ts
 +++ b/src/marketplace/store.ts
 @@ -1,6 +1,7 @@

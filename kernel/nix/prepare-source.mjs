@@ -191,11 +191,20 @@ for (const [directory, name] of [[omo, "oh-my-opencode-slim"], [billion, "billio
 }
 const omoLoader = path.join(omo, "src/config/loader.ts")
 await replaceOnce(omoLoader, "export function loadPluginConfig(\n",
-  'import qolDefaults from "../../qol-defaults.json";\n\nexport function loadPluginConfig(\n')
+  'import qolDefaults from "../../qol-defaults.json";\n\n' +
+  'function parseQolDefaults(): RawPluginConfig {\n' +
+  '  const parsed = PluginConfigSchema.parse(qolDefaults);\n' +
+  '  let layer = retainExplicitInterviewFields(parsed, qolDefaults);\n' +
+  '  layer = retainExplicitMultiplexerFields(layer, qolDefaults);\n' +
+  '  if (layer.council && !Object.hasOwn((qolDefaults as Record<string, any>).council ?? {}, "default_preset")) {\n' +
+  '    delete (layer.council as Partial<typeof layer.council>).default_preset;\n' +
+  '  }\n' +
+  '  return layer;\n' +
+  '}\n\nexport function loadPluginConfig(\n')
 await replaceOnce(omoLoader,
   "  let config: RawPluginConfig = userConfigPath\n" +
   "    ? (loadPluginConfigFromPath(userConfigPath, options) ?? {})\n    : {};",
-  "  let config: RawPluginConfig = mergePluginConfigs(qolDefaults, userConfigPath\n" +
+  "  let config: RawPluginConfig = mergePluginConfigs(parseQolDefaults(), userConfigPath\n" +
   "    ? (loadPluginConfigFromPath(userConfigPath, options) ?? {})\n    : {});")
 
 const billionLoader = path.join(billion, "src/config.ts")
@@ -225,8 +234,8 @@ for (const entry of ["src/cli.ts", "src/inline-engine.ts"]) {
 }
 const billionVersion = JSON.parse(await fs.readFile(path.join(billion, "package.json"), "utf8")).version
 await replaceOnce(path.join(billion, "scripts/write-build-info.mjs"),
-  "const info = { commit: buildCommit() };",
-  `const info = { commit: ${JSON.stringify(`v${billionVersion}`)} };`)
+  "    commit: buildCommit(),",
+  `    commit: ${JSON.stringify(`v${billionVersion}`)},`)
 
 // OMO's official V1 factory still uses the legacy identity/schema helper. Import
 // only its official ./tool subpath, not the index that re-exports an SDK client.

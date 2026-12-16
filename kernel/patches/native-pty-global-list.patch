@@ -13,6 +13,7 @@
 # 只增加只读查询端点，不改变会话终端权限、生命周期或自动化行为。
 # ==============================================================================
 diff --git a/packages/protocol/src/groups/persistent-pty.ts b/packages/protocol/src/groups/persistent-pty.ts
+index 166e41d..5108340 100644
 --- a/packages/protocol/src/groups/persistent-pty.ts
 +++ b/packages/protocol/src/groups/persistent-pty.ts
 @@ -27,6 +27,17 @@ const errors = [InvalidRequestError, ServiceUnavailableError] as const
@@ -34,11 +35,12 @@ diff --git a/packages/protocol/src/groups/persistent-pty.ts b/packages/protocol/
      HttpApiEndpoint.get("persistentPty.read", "/api/experimental/session/:sessionID/terminal/read", {
        params: { sessionID: Session.ID },
 diff --git a/packages/server/src/handlers/persistent-pty.ts b/packages/server/src/handlers/persistent-pty.ts
+index 915c58a..f7d33ae 100644
 --- a/packages/server/src/handlers/persistent-pty.ts
 +++ b/packages/server/src/handlers/persistent-pty.ts
-@@ -89,6 +89,12 @@ export const PersistentPtyHandler = HttpApiBuilder.group(Api, "server.experimental",
-       .handle("automation.pause", (ctx) => automation.pause(ctx.params.automationID))
+@@ -105,6 +105,12 @@ export const PersistentPtyHandler = HttpApiBuilder.group(Api, "server.experiment
        .handle("automation.resume", (ctx) => automation.resume(ctx.params.automationID))
+       .handle("automation.run", (ctx) => automation.run(ctx.params.automationID))
        .handle("automation.delete", (ctx) => automation.remove(ctx.params.automationID))
 +      .handle(
 +        "persistentPty.listAll",

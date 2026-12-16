@@ -2,7 +2,7 @@
   description = "OpenCode Solution: pinned OpenCode with built-in quality-of-life plugins";
 
   inputs = {
-    opencode.url = "github:anomalyco/opencode/v2.4.4";
+    opencode.url = "github:anomalyco/opencode/v2.5.1";
     nixpkgs.follows = "opencode/nixpkgs";
     ghostty-src = {
       url = "github:ghostty-org/ghostty/ab0b9da9e88fcb4b0533a1854e84628f663930af";
@@ -67,7 +67,7 @@
       flake = false;
     };
     shuorenhua = {
-      url = "github:MrGeDiao/shuorenhua/v2.8.0";
+      url = "github:MrGeDiao/shuorenhua/v3.0.0";
       flake = false;
     };
     secretary-skills = {
@@ -77,15 +77,15 @@
 
     # MCP servers fixed package set & vendor upstreams
     mcp-nixpkgs = {
-      url = "github:NixOS/nixpkgs/e21fec321d73511849707a7585e4ea155ee4bf40";
+      url = "github:NixOS/nixpkgs/0e38b80e89954d74990f056730ca713b6d95cdd6";
       flake = false;
     };
     oh-my-opencode-slim-src = {
-      url = "github:alvinunreal/oh-my-opencode-slim/v3.0.8";
+      url = "github:alvinunreal/oh-my-opencode-slim/v3.0.9";
       flake = false;
     };
     billion-context-src = {
-      url = "github:ranxianglei/billion-context/v0.1.218";
+      url = "github:ranxianglei/billion-context/v0.1.219";
       flake = false;
     };
   };

@@ -19,7 +19,7 @@ const own = (value: ObjectValue, key: string) => Object.hasOwn(value, key)
 const encode = (value: unknown) => JSON.stringify(value, (_, v) => typeof v === "bigint" ? { sqliteInteger: v.toString() } : v)
 const digest = (value: unknown) => createHash("sha256").update(encode(value)).digest("hex")
 
-// Pinned to the six persistence tables in core 2.2.5–2.4.4. A suffix
+// Pinned to the six persistence tables in core 2.2.5–2.5.1. A suffix
 // ! means NOT NULL; * means primary key. Extra/missing columns fail closed.
 const schema: Record<string, string | readonly string[]> = {
   session_v2: "id:text* project_id:text! workspace_id:text parent_id:text fork_session_id:text fork_boundary:text slug:text! directory:text! path:text title:text version:text! share_url:text summary_additions:integer summary_deletions:integer summary_files:integer summary_diffs:text metadata:text cost:real! tokens_input:integer! tokens_output:integer! tokens_reasoning:integer! tokens_cache_read:integer! tokens_cache_write:integer! revert:text permission:text agent:text model:text time_created:integer! time_updated:integer! time_busy:integer time_idle:integer time_viewed:integer idle_outcome:text time_compacting:integer time_archived:integer time_suspended:integer resume_attempts:integer!",

@@ -54,27 +54,27 @@ afterAll(async () => {
 
 describe("display version", () => {
   test("appends the current QoL revision exactly once to the real base version", () => {
-    expect(mod.qolVersion("2.4.4")).toBe("2.4.4-qol.9");
-    expect(mod.qolVersion("2.4.4-qol")).toBe("2.4.4-qol.9");
+    expect(mod.qolVersion("2.5.1")).toBe("2.5.1-qol.1");
+    expect(mod.qolVersion("2.5.1-qol")).toBe("2.5.1-qol.1");
     for (let revision = 1; revision <= 9; revision++) {
-      expect(mod.qolVersion(`2.4.4-qol.${revision}`)).toBe("2.4.4-qol.9");
+      expect(mod.qolVersion(`2.5.1-qol.${revision}`)).toBe("2.5.1-qol.1");
     }
-    expect(mod.qolVersion(mod.qolVersion("2.4.4"))).toBe("2.4.4-qol.9");
-    expect(mod.qolVersion("v2.4.4")).toBe("2.4.4-qol.9");
-    expect(mod.qolVersion("local")).toBe("local-qol.9");
+    expect(mod.qolVersion(mod.qolVersion("2.5.1"))).toBe("2.5.1-qol.1");
+    expect(mod.qolVersion("v2.5.1")).toBe("2.5.1-qol.1");
+    expect(mod.qolVersion("local")).toBe("local-qol.1");
     expect(mod.qolVersion("")).toBe("");
   });
 
   test("follows a future core bump instead of pinning a number", () => {
-    expect(mod.qolVersion("2.5.0")).toBe("2.5.0-qol.9");
-    expect(mod.qolVersionLabel("2.5.0")).toBe("v2.5.0-qol.9");
+    expect(mod.qolVersion("2.6.0")).toBe("2.6.0-qol.1");
+    expect(mod.qolVersionLabel("2.6.0")).toBe("v2.6.0-qol.1");
     for (const line of patch.split("\n").filter((l) => l.startsWith("+"))) expect(line).not.toMatch(/\d+\.\d+\.\d+/);
   });
 
-  test("visible label is v2.4.4-qol.9 and never doubles the v or suffix", () => {
-    expect(mod.qolVersionLabel("2.4.4")).toBe("v2.4.4-qol.9");
-    expect(mod.qolVersionLabel("v2.4.4-qol.9")).toBe("v2.4.4-qol.9");
-    expect(mod.qolVersionLabel("local")).toBe("local-qol.9");
+  test("visible label is v2.5.1-qol.1 and never doubles the v or suffix", () => {
+    expect(mod.qolVersionLabel("2.5.1")).toBe("v2.5.1-qol.1");
+    expect(mod.qolVersionLabel("v2.5.1-qol.1")).toBe("v2.5.1-qol.1");
+    expect(mod.qolVersionLabel("local")).toBe("local-qol.1");
   });
 
   test("only display sites use the suffix; OPENCODE_VERSION stays the real base", () => {
@@ -117,7 +117,7 @@ describe("patch scope", () => {
 
   const upstream = process.env.OPENCODE_QOL_UPSTREAM;
   test.skipIf(!upstream)("applies cleanly to the official source (dry run)", () => {
-    const result = spawnSync("patch", ["-p1", "--dry-run", "-s", "-d", upstream!, "-i", PATCH], { encoding: "utf8" });
+    const result = spawnSync("patch", ["-p1", "--dry-run", "--fuzz=0", "-s", "-d", upstream!, "-i", PATCH], { encoding: "utf8" });
     // Store sources are read-only; patch --dry-run only warns about that.
     expect((result.stdout + result.stderr).replace(/^File .* is read-only; trying to patch anyway\n/gm, "")).toBe("");
     expect(result.status).toBe(0);

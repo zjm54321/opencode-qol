@@ -5,10 +5,12 @@
 # 【改动内容】
 # 1. 离线依赖链接：改造 build.rs，当检测到 OPENCODE_GHOSTTY_LIB_DIR 时直接通过 Nix 构建提供的静态
 #    libghostty-vt.a 进行链接，完全阻断内部未经管理的网络下载与 Git clone 逻辑。
-# 2. 协议升级与生命周期跟踪：基于 OpenCode v2.4.4 Protocol 9 升级至 Protocol Version 10，
+# 2. 协议升级与生命周期跟踪：基于 OpenCode v2.5.1 Protocol 9 升级至 Protocol Version 10，
 #    扩充工具调用来源元数据（tool）、主动停止与进程组杀停（Request::Stop + TerminalProcessGroupKiller）、
 #    超时自动终止与状态追踪（killed, timed_out, termination_error）、Unix PTY 信号捕获、
 #    工具终端非抢占写入授权以及 observer 防误晋升。
+# 3. 合并上游 64db4d9（#69530）：新 pipe 命令创建前释放已退出进程的管道句柄并回收已结束线程，
+#    保留注册信息与输出；复用 TerminalService/TerminalHandle::release_finished 的 joins 与 cancel 字段。
 # ==============================================================================
 diff --git a/build.rs b/build.rs
 index 1dbf842..8e9997e 100644
@@ -129,7 +131,7 @@ index 95752d4..c24fb39 100644
  }
  
 diff --git a/src/service.rs b/src/service.rs
-index 6c1a34b..72f0ad8 100644
+index 6c1a34b..1f78314 100644
 --- a/src/service.rs
 +++ b/src/service.rs
 @@ -85,6 +85,14 @@ pub enum TerminalLifecycle {
@@ -163,7 +165,35 @@ index 6c1a34b..72f0ad8 100644
              program,
              args: Vec::new(),
              cwd: env::current_dir()?,
-@@ -568,6 +578,10 @@ impl TerminalService {
+@@ -329,6 +339,7 @@ impl TerminalService {
+             bail!("output_path must be absolute");
+         }
+         validate_metadata(&request.metadata)?;
++        self.release_finished();
+         self.insert(|id, order| {
+             TerminalHandle::spawn_pipe(
+                 id,
+@@ -340,6 +351,19 @@ impl TerminalService {
+         })
+     }
+ 
++    /// Exited processes stay registered so their output and exit can still be
++    /// read, often by hundreds at once. Each starting process frees what the
++    /// finished ones no longer use, so they hold no pipe and no exited thread.
++    fn release_finished(&self) {
++        let Ok(terminals) = self.terminals.lock() else {
++            return;
++        };
++        let terminals: Vec<_> = terminals.values().cloned().collect();
++        for terminal in terminals {
++            terminal.release_finished();
++        }
++    }
++
+     fn insert(
+         &self,
+         spawn: impl FnOnce(TerminalId, u64) -> Result<TerminalHandle>,
+@@ -568,6 +592,10 @@ impl TerminalService {
          })
      }
  
@@ -174,7 +204,7 @@ index 6c1a34b..72f0ad8 100644
      pub fn terminate(&self, id: TerminalId) -> Result<()> {
          let terminal = self
              .terminals
-@@ -643,7 +657,7 @@ struct TerminalHandle {
+@@ -643,7 +671,7 @@ struct TerminalHandle {
      /// Disconnects when the actor thread exits; never carries a message.
      actor_done: Receiver<()>,
      shutdown_tx: Mutex<Option<Sender<()>>>,
@@ -183,7 +213,7 @@ index 6c1a34b..72f0ad8 100644
      /// Dropped at shutdown, before the joins, to cancel a pipe reader that a
      /// surviving descendant would otherwise keep blocked.
      cancel: Mutex<Option<Box<dyn Send>>>,
-@@ -653,6 +667,39 @@ struct TerminalHandle {
+@@ -653,6 +681,39 @@ struct TerminalHandle {
      joins: Mutex<Option<Vec<JoinHandle<()>>>>,
  }
  
@@ -223,7 +253,7 @@ index 6c1a34b..72f0ad8 100644
  /// The actor thread and the channels other workers share with it.
  struct ActorStart {
      actor_tx: Sender<ActorMessage>,
-@@ -672,6 +719,7 @@ fn start_actor(
+@@ -672,6 +733,7 @@ fn start_actor(
      info: &Arc<RwLock<ProcessInfo>>,
      replay_capacity: usize,
      (cols, rows): (u16, u16),
@@ -231,7 +261,7 @@ index 6c1a34b..72f0ad8 100644
  ) -> Result<ActorStart> {
      let (actor_tx, actor_rx) = bounded(ACTOR_QUEUE_CAPACITY);
      // Disconnecting this channel wakes every cancellable queue operation,
-@@ -696,6 +744,7 @@ fn start_actor(
+@@ -696,6 +758,7 @@ fn start_actor(
                  cols,
                  rows,
                  init_tx,
@@ -239,7 +269,7 @@ index 6c1a34b..72f0ad8 100644
              });
              if let Err(error) = result {
                  eprintln!("terminal {id} actor failed: {error:#}");
-@@ -753,7 +802,7 @@ impl TerminalHandle {
+@@ -753,7 +816,7 @@ impl TerminalHandle {
              .spawn_command(command)
              .with_context(|| format!("failed to spawn {}", request.program))?;
          let pid = child.process_id();
@@ -248,7 +278,7 @@ index 6c1a34b..72f0ad8 100644
          let mut reader = pair
              .master
              .try_clone_reader()
-@@ -765,6 +814,7 @@ impl TerminalHandle {
+@@ -765,6 +828,7 @@ impl TerminalHandle {
          drop(pair.slave);
  
          let info = Arc::new(RwLock::new(ProcessInfo {
@@ -256,7 +286,7 @@ index 6c1a34b..72f0ad8 100644
              pty: Some(PtyInfo {
                  title: request.title.clone(),
                  user_title: None,
-@@ -783,6 +833,15 @@ impl TerminalHandle {
+@@ -783,6 +847,15 @@ impl TerminalHandle {
              )
          }));
  
@@ -272,7 +302,7 @@ index 6c1a34b..72f0ad8 100644
          let (writer_tx, writer_rx) = bounded(WRITER_QUEUE_CAPACITY);
          #[cfg(windows)]
          let (close_tx, close_rx) = bounded(1);
-@@ -798,12 +857,12 @@ impl TerminalHandle {
+@@ -798,12 +871,12 @@ impl TerminalHandle {
              &info,
              replay_capacity,
              (request.cols, request.rows),
@@ -287,7 +317,7 @@ index 6c1a34b..72f0ad8 100644
                  return Err(error);
              }
          };
-@@ -866,10 +925,14 @@ impl TerminalHandle {
+@@ -866,10 +939,14 @@ impl TerminalHandle {
                  #[cfg(unix)]
                  {
                      let mut child = child;
@@ -306,7 +336,7 @@ index 6c1a34b..72f0ad8 100644
                  }
              })
              .context("failed to spawn terminal child waiter")?;
-@@ -880,7 +943,7 @@ impl TerminalHandle {
+@@ -880,7 +957,7 @@ impl TerminalHandle {
              actor_tx: actor.actor_tx,
              actor_done: actor.actor_done,
              shutdown_tx: Mutex::new(Some(actor.shutdown_tx)),
@@ -315,7 +345,43 @@ index 6c1a34b..72f0ad8 100644
              cancel: Mutex::new(None),
              process: None,
              info,
-@@ -960,6 +1023,10 @@ fn new_info(
+@@ -921,6 +998,35 @@ impl TerminalHandle {
+         await_reply(&reply_rx, &self.actor_done)
+     }
+ 
++    /// Joins the worker threads that already ended, which never blocks, and
++    /// drops the cancel pipe once only the actor is left, as nothing reads it
++    /// any more. A thread left unjoined keeps its stack after it ends. A
++    /// shutdown holds `joins` while it waits for its threads, so a busy
++    /// process is skipped rather than waited for; the next spawn retries it.
++    fn release_finished(&self) {
++        let Ok(mut joins) = self.joins.try_lock() else {
++            return;
++        };
++        let Some(handles) = joins.as_mut() else {
++            return;
++        };
++        if !handles.iter().any(JoinHandle::is_finished) {
++            return;
++        }
++        let (finished, running): (Vec<_>, Vec<_>) =
++            handles.drain(..).partition(JoinHandle::is_finished);
++        *handles = running;
++        for handle in finished {
++            let _ = handle.join();
++        }
++        if handles.len() <= 1 {
++            self.cancel
++                .lock()
++                .unwrap_or_else(|poisoned| poisoned.into_inner())
++                .take();
++        }
++    }
++
+     fn shutdown(&self) -> Result<()> {
+         // Keep this guard through the joins: concurrent shutdown callers must
+         // not return early or signal the child again after it has been reaped.
+@@ -960,6 +1066,10 @@ fn new_info(
      group_id: &str,
  ) -> ProcessInfo {
      ProcessInfo {
@@ -326,7 +392,7 @@ index 6c1a34b..72f0ad8 100644
          id,
          mode,
          pid,
-@@ -1001,6 +1068,9 @@ fn await_reply<T>(reply: &Receiver<Result<T>>, actor_done: &Receiver<()>) -> Res
+@@ -1001,6 +1111,9 @@ fn await_reply<T>(reply: &Receiver<Result<T>>, actor_done: &Receiver<()>) -> Res
  }
  
  enum ActorMessage {
@@ -336,7 +402,7 @@ index 6c1a34b..72f0ad8 100644
      /// `newlines` counts the `\n` bytes of `bytes` that reached the output
      /// file; always 0 for PTYs.
      Output {
-@@ -1152,6 +1222,7 @@ impl Drop for ActorMaster {
+@@ -1152,6 +1265,7 @@ impl Drop for ActorMaster {
  }
  
  struct ActorConfig {
@@ -344,7 +410,7 @@ index 6c1a34b..72f0ad8 100644
      mode: ProcessMode,
      master: ActorMaster,
      messages: Receiver<ActorMessage>,
-@@ -1166,6 +1237,7 @@ struct ActorConfig {
+@@ -1166,6 +1280,7 @@ struct ActorConfig {
  
  fn run_actor(config: ActorConfig) -> Result<()> {
      let ActorConfig {
@@ -352,7 +418,7 @@ index 6c1a34b..72f0ad8 100644
          mode,
          master,
          messages,
-@@ -1207,10 +1279,43 @@ fn run_actor(config: ActorConfig) -> Result<()> {
+@@ -1207,10 +1322,43 @@ fn run_actor(config: ActorConfig) -> Result<()> {
      let mut waiters = Vec::<Sender<ProcessExit>>::new();
      let mut output_lines = 0_u64;
      let mut pending_message = None;
@@ -397,7 +463,7 @@ index 6c1a34b..72f0ad8 100644
              #[cfg(not(windows))]
              Ok(ActorMessage::RefreshForegroundProcess { reply }) => {
                  if let Ok(master) = master.get() {
-@@ -1272,7 +1377,10 @@ fn run_actor(config: ActorConfig) -> Result<()> {
+@@ -1272,7 +1420,10 @@ fn run_actor(config: ActorConfig) -> Result<()> {
                  reply,
              }) => {
                  let result =
@@ -409,7 +475,7 @@ index 6c1a34b..72f0ad8 100644
                          #[cfg(windows)]
                          master.get()?;
                          queue_write(&writes, &shutdown, bytes)
-@@ -1286,7 +1394,7 @@ fn run_actor(config: ActorConfig) -> Result<()> {
+@@ -1286,7 +1437,7 @@ fn run_actor(config: ActorConfig) -> Result<()> {
                  reply,
              }) => {
                  let result = (|| {
@@ -418,7 +484,7 @@ index 6c1a34b..72f0ad8 100644
                      let terminal = emulator(&mut terminal)?;
                      master.get()?.resize(PtySize {
                          rows,
-@@ -1634,6 +1742,10 @@ fn run_actor(config: ActorConfig) -> Result<()> {
+@@ -1634,6 +1785,10 @@ fn run_actor(config: ActorConfig) -> Result<()> {
                  StreamEvent::Exited(exit.clone()),
              );
              final_exit = Some(exit);
@@ -429,7 +495,7 @@ index 6c1a34b..72f0ad8 100644
          }
      };
      // Release senders blocked on the actor queue before closing ConPTY. Its
-@@ -1663,6 +1775,7 @@ fn receive_actor_message(
+@@ -1663,6 +1818,7 @@ fn receive_actor_message(
      messages: &Receiver<ActorMessage>,
      pending: &mut Option<ActorMessage>,
      shutdown: &Receiver<()>,
@@ -437,7 +503,7 @@ index 6c1a34b..72f0ad8 100644
  ) -> std::result::Result<ActorMessage, crossbeam_channel::RecvTimeoutError> {
      if matches!(
          shutdown.try_recv(),
-@@ -1675,6 +1788,7 @@ fn receive_actor_message(
+@@ -1675,6 +1831,7 @@ fn receive_actor_message(
          None => crossbeam_channel::select_biased! {
              recv(shutdown) -> _ => return Err(crossbeam_channel::RecvTimeoutError::Disconnected),
              recv(messages) -> message => message.map_err(|_| crossbeam_channel::RecvTimeoutError::Disconnected)?,
@@ -445,7 +511,7 @@ index 6c1a34b..72f0ad8 100644
          },
      };
      let ActorMessage::Output {
-@@ -2090,6 +2204,7 @@ fn promote_latest(
+@@ -2090,6 +2247,7 @@ fn promote_latest(
      subscribers.retain(|_, subscriber| !subscriber.is_disconnected());
      let attachment_id = subscribers
          .iter()
@@ -453,7 +519,7 @@ index 6c1a34b..72f0ad8 100644
          .max_by_key(|(_, subscriber)| subscriber.last_control)
          .map(|(attachment_id, _)| attachment_id.clone())?;
      if let Some(subscriber) = subscribers.get_mut(&attachment_id) {
-@@ -2099,6 +2214,50 @@ fn promote_latest(
+@@ -2099,6 +2257,50 @@ fn promote_latest(
      Some(attachment_id)
  }
  
@@ -504,7 +570,7 @@ index 6c1a34b..72f0ad8 100644
  fn authorize_controller(controller: &Option<String>, attachment_id: Option<&str>) -> Result<()> {
      let Some(attachment_id) = attachment_id else {
          if controller.is_none() {
-@@ -2217,18 +2376,6 @@ mod tests {
+@@ -2217,18 +2419,6 @@ mod tests {
  
      /// A pipe-mode actor has no terminal and a `pipe` info group.
      fn test_actor_in(mode: ProcessMode) -> (TerminalHandle, Receiver<WriterMessage>) {
@@ -523,7 +589,7 @@ index 6c1a34b..72f0ad8 100644
          let info = match mode {
              ProcessMode::Pty => test_info(),
              ProcessMode::Pipe => ProcessInfo {
-@@ -2243,12 +2390,43 @@ mod tests {
+@@ -2243,12 +2433,43 @@ mod tests {
                  ..test_info()
              },
          };
@@ -568,7 +634,7 @@ index 6c1a34b..72f0ad8 100644
                  mode,
                  master: ActorMaster {
                      pty: mode
-@@ -2276,7 +2454,7 @@ mod tests {
+@@ -2276,7 +2497,7 @@ mod tests {
                  actor_tx,
                  actor_done,
                  shutdown_tx: Mutex::new(Some(shutdown_tx)),
@@ -577,7 +643,7 @@ index 6c1a34b..72f0ad8 100644
                  cancel: Mutex::new(None),
                  process: None,
                  info,
-@@ -2290,6 +2468,121 @@ mod tests {
+@@ -2290,6 +2511,121 @@ mod tests {
          )
      }
  
@@ -699,7 +765,7 @@ index 6c1a34b..72f0ad8 100644
      #[test]
      fn list_reads_cached_metadata_of_a_stopped_actor() {
          let (actor, _writer) = test_actor();
-@@ -3199,11 +3492,11 @@ mod tests {
+@@ -3199,11 +3535,11 @@ mod tests {
          let mut pending = None;
  
          assert!(matches!(
@@ -714,7 +780,7 @@ index 6c1a34b..72f0ad8 100644
          ));
      }
 diff --git a/src/service/pipe.rs b/src/service/pipe.rs
-index 8b494e8..58bddbe 100644
+index 8b494e8..9d3d1ad 100644
 --- a/src/service/pipe.rs
 +++ b/src/service/pipe.rs
 @@ -171,6 +171,7 @@ fn start_pipe(
@@ -758,6 +824,72 @@ index 97f40b1..52dbef2 100644
              program: "/bin/sh".into(),
              args: vec!["-c".into(), "exec cat".into()],
              cwd: env::current_dir().unwrap(),
+diff --git a/tests/pipe_exited.rs b/tests/pipe_exited.rs
+new file mode 100644
+index 0000000..3e818c5
+--- /dev/null
++++ b/tests/pipe_exited.rs
+@@ -0,0 +1,60 @@
++//! An exited pipe process stays registered for its output and exit status, but must not keep the pipes and threads
++//! it ran with. Its own binary, so no other test opens descriptors while these are counted.
++#![cfg(unix)]
++
++use std::collections::HashMap;
++use std::env;
++use std::path::PathBuf;
++
++use opencode_pty::service::{CreatePipe, PipeMetadata, ProcessMode, TerminalService};
++
++fn open_descriptors() -> usize {
++    std::fs::read_dir("/dev/fd").expect("/dev/fd").count()
++}
++
++fn exit_now(output: PathBuf) -> CreatePipe {
++    CreatePipe {
++        program: "/bin/sh".to_string(),
++        args: vec!["-c".to_string(), "exit 0".to_string()],
++        cwd: env::current_dir().expect("cwd"),
++        env: HashMap::from([("PATH".to_string(), env::var("PATH").unwrap_or_default())]),
++        group_id: "pipe".to_string(),
++        output_path: output,
++        metadata: PipeMetadata::new(),
++    }
++}
++
++#[test]
++fn exited_pipe_processes_stay_listed_without_holding_their_pipes() {
++    let directory = env::temp_dir().join(format!(
++        "opencode-pty-exited-{:032x}",
++        rand::random::<u128>()
++    ));
++    std::fs::create_dir_all(&directory).unwrap();
++    let service = TerminalService::default();
++    let run = |index: usize| {
++        let info = service
++            .create_pipe(exit_now(directory.join(format!("{index}.out"))))
++            .unwrap();
++        service.wait(info.id).unwrap().recv().unwrap();
++    };
++    // The first spawn sets up what every later one shares.
++    run(0);
++    let before = open_descriptors();
++    for index in 1..=40 {
++        run(index);
++    }
++    let after = open_descriptors();
++    assert_eq!(
++        service.list(ProcessMode::Pipe).unwrap().len(),
++        41,
++        "every exited process stays listed"
++    );
++    // The newest processes may still be finishing; the other 38 hold nothing.
++    assert!(
++        after <= before + 3,
++        "{} descriptors grew to {after} after 40 exits",
++        before
++    );
++    let _ = std::fs::remove_dir_all(&directory);
++}
 diff --git a/tests/service.rs b/tests/service.rs
 index 53d0706..4f4ce56 100644
 --- a/tests/service.rs

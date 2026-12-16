@@ -290,8 +290,8 @@ for (const [entry, anchor] of [
   await replaceOnce(path.join(billion, entry), anchor, `${anchor}\nimport { fetch } from "undici";`)
 }
 
-const run = (command, args, cwd) => execFileSync(command, args, {
-  cwd, stdio: "inherit", env: process.env,
+const run = (command, args, cwd, extraEnv) => execFileSync(command, args, {
+  cwd, stdio: "inherit", env: extraEnv ? { ...process.env, ...extraEnv } : process.env,
 })
 const tsupPackage = JSON.parse(await fs.readFile(path.join(assets, "node_modules/tsup/package.json"), "utf8"))
 const tsupBin = typeof tsupPackage.bin === "string" ? tsupPackage.bin : tsupPackage.bin.tsup
@@ -319,7 +319,13 @@ for (const [subdirectory, name] of [["kernel", "acp-kernel"], ["pi-subagents", "
   await copy(path.join(directory, "dist"), path.join(local, "dist"))
 }
 run(process.execPath, [tsupCli], billion)
-run(process.execPath, ["scripts/write-build-info.mjs"], billion)
+// Stamp channel="main" so packaged Billion Context uses the standard
+// ~/.local/share/billion-context data directory instead of billion-context-dev.
+run(process.execPath, ["scripts/write-build-info.mjs"], billion, { BILI_DATA_CHANNEL: "main" })
+const billionBuildInfo = JSON.parse(await fs.readFile(path.join(billion, "dist/build-info.json"), "utf8"))
+if (billionBuildInfo.channel !== "main") {
+  throw new Error(`Expected billion-context build-info channel="main", got ${JSON.stringify(billionBuildInfo.channel)}`)
+}
 run(process.execPath, ["scripts/check-dist-import-annotations.mjs"], billion)
 run(process.execPath, ["scripts/check-dist-external.mjs"], billion)
 

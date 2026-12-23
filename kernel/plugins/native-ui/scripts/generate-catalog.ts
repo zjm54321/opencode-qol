@@ -10,7 +10,7 @@ export function catalogManifest() {
   }
   return {
     formatVersion: 1,
-    langCoreVersion: "1.1.0",
+    langCoreVersion: "1.4.1",
     library: library.id,
     root: library.root,
     limits,

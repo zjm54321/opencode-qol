@@ -1,5 +1,5 @@
 Catalog prop schemas/conventions adapted from OpenIntelligentUI (Thesys Inc.).
-Validation and prompt generation use @openuidev/lang-core 1.1.0.
+Validation and prompt generation use @openuidev/lang-core 1.4.1.
 
 The MIT License (MIT)
 

@@ -6,7 +6,7 @@ export interface Diagnostic { line: number; column: number; code: string; messag
 export type Validation = { ok: true; result: ParseResult } | { ok: false; errors: Diagnostic[] };
 const parser = createParser(librarySchema, library.root);
 const actionNames = new Set(["Action", "Set", "Reset", "ToAssistant", "OpenUrl", "Run"]);
-// lang-core 1.1.0's T is a declaration-only const enum, not a JavaScript export.
+// lang-core 1.4.1's T is a declaration-only const enum, not a JavaScript export.
 // These pinned discriminants are used only for source locations/final-input guards, never parsing semantics.
 const T = Object.freeze({ LParen: 1, Colon: 8, Equals: 9, Ident: 16, Type: 17, Dot: 19 });
 function isActionExpression(node: ASTNode): boolean {

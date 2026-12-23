@@ -72,6 +72,8 @@ Limits: 65536 source characters, 16384 characters per string, 4096 nodes, depth 
 
 The prop schemas below are generated JSON Schema, including enum values, bounds and array/object shapes. A Node is a native component or expression. Color strings should use native theme tokens. ActionExpression slots accept syntax calls, not the legacy data-object shapes in the upstream schema: use `@Set`, `@Reset`, `@ToAssistant`, `@OpenUrl` or `Action([...])`; see [the language guide](language.md).
 
+- `Node`: `{}`
+- `Color`: `{"type":"string"}`
 - `ActionExpression`: `{"anyOf":[{"type":"object","properties":{"type":{"type":"string","const":"open_url"},"url":{"type":"string"}},"required":["type","url"],"additionalProperties":false},{"type":"object","properties":{"type":{"type":"string","const":"continue_conversation"},"context":{"type":"string"}},"required":["type"],"additionalProperties":false},{"type":"object","properties":{"type":{"type":"string"},"params":{"type":"object","propertyNames":{"type":"string"},"additionalProperties":{}}},"required":["type"],"additionalProperties":false}]}`
 
 ## Col
@@ -81,7 +83,7 @@ The prop schemas below are generated JSON Schema, including enum values, bounds 
 Vertical layout.
 
 Props in positional order:
-- `children`: `{"type":"array","items":{}}`
+- `children`: `{"type":"array","items":{"$ref":"#/$defs/Node"}}`
 - `gap?`: `{"type":"number"}`
 - `align?`: `{"type":"string","enum":["start","center","end","stretch"]}`
 
@@ -100,7 +102,7 @@ root = Col([Text("Hello"), Caption("Ready")])
 Horizontal layout.
 
 Props in positional order:
-- `children`: `{"type":"array","items":{}}`
+- `children`: `{"type":"array","items":{"$ref":"#/$defs/Node"}}`
 - `gap?`: `{"type":"number"}`
 - `align?`: `{"type":"string","enum":["start","center","end","stretch"]}`
 - `justify?`: `{"type":"string","enum":["start","center","end","between"]}`
@@ -121,7 +123,7 @@ root = Row([Text("Left"), Spacer(), Text("Right")])
 Native panel.
 
 Props in positional order:
-- `children`: `{"type":"array","items":{}}`
+- `children`: `{"type":"array","items":{"$ref":"#/$defs/Node"}}`
 - `variant?`: `{"type":"string","enum":["outline","soft"]}`
 - `padding?`: `{"type":"number"}`
 - `gap?`: `{"type":"number"}`
@@ -160,7 +162,7 @@ Heading or large number.
 Props in positional order:
 - `text`: `{"type":"string"}`
 - `size?`: `{"type":"string","enum":["sm","md","lg","xl","2xl","3xl"]}`
-- `color?`: `{"type":"string"}`
+- `color?`: `{"$ref":"#/$defs/Color"}`
 
 Reactive props: none.
 
@@ -177,9 +179,9 @@ root = Title("Summary", "lg")
 Paragraph; text can mix strings and nodes.
 
 Props in positional order:
-- `text`: `{"anyOf":[{"type":"string"},{"type":"array","items":{}}]}`
+- `text`: `{"anyOf":[{"type":"string"},{"type":"array","items":{"$ref":"#/$defs/Node"}}]}`
 - `size?`: `{"type":"string","enum":["xs","sm","md","lg"]}`
-- `color?`: `{"type":"string"}`
+- `color?`: `{"$ref":"#/$defs/Color"}`
 - `weight?`: `{"type":"string","enum":["normal","medium","semibold"]}`
 - `italic?`: `{"type":"boolean"}`
 - `lineThrough?`: `{"type":"boolean"}`
@@ -202,7 +204,7 @@ Secondary text.
 
 Props in positional order:
 - `text`: `{"type":"string"}`
-- `color?`: `{"type":"string"}`
+- `color?`: `{"$ref":"#/$defs/Color"}`
 
 Reactive props: none.
 

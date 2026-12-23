@@ -44,7 +44,7 @@ in rustPlatform.buildRustPackage {
   version = "${coreVersion}-qol";
   src = daemonSource;
   patches = [ ../patches/native-pty-daemon.patch ];
-  cargoHash = "sha256-Qgtl6WqwSXnMgYpreOQGPjEy58K4b1/r+zDxX/WZrdw=";
+  cargoHash = "sha256-4I3OKgo+PyxJBBPeW7BHsyCTMjxg/EkqNDmJm9jUJJ4=";
   OPENCODE_GHOSTTY_LIB_DIR = "${ghosttyVt}/lib";
   postInstall = ''
     mkdir -p "$out/share/licenses/opencode-pty-qol" "$out/share/doc/opencode-pty-qol"

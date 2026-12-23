@@ -109,21 +109,27 @@ Prepare the full project scaffolding upfront before diving into functional imple
    - Only if an adopted skill truly has no fetchable Git/tarball source usable by Nix, place it under `.opencode/skills/<name>/` and still keep `/.opencode/skills` gitignored.
 4. **Assign Project Skills to Specialists (When Needed)**:
    - OpenCode automatically hot-loads `.opencode/skills/*/SKILL.md` for agents granted `"*"` (such as `orchestrator`).
-   - If specialist subagents (`@fixer`, `@designer`, `@oracle`, `@explorer`, `@documenter`, etc.) need the project skill(s) or project MCP(s), configure `<project-path>/.opencode/oh-my-opencode-slim.jsonc`.
-   - **NEVER overwrite inherited `skills` arrays**: OMO replaces arrays when `"skills"` is set directly. Always use OMO's additive directives — **`skills_add`** or **`skills_include_local: true`** — so specialists retain all global baseline skills:
+   - If specialist subagents (`@fixer`, `@designer`, `@oracle`, `@explorer`, `@documenter`, etc.) need project skills or MCPs, configure native `agents.<id>.permissions` in `<project-path>/.opencode/opencode.jsonc`.
+   - Add named grants without a wildcard deny so specialists retain their baseline access. Rules are ordered; the last matching rule wins. Use `skill` with the Skill ID and `<server>_*` with resource `"*"` for an MCP server:
      ```jsonc
      {
        "agents": {
-         "fixer": {
-           "skills_add": ["cad", "print3d"]
-         },
-         "oracle": {
-           "skills_add": ["cad"]
-         }
+          "fixer": {
+            "permissions": [
+              { "action": "skill", "resource": "cad", "effect": "allow" },
+              { "action": "skill", "resource": "print3d", "effect": "allow" },
+              { "action": "project-cad_*", "resource": "*", "effect": "allow" }
+            ]
+          },
+          "oracle": {
+            "permissions": [
+              { "action": "skill", "resource": "cad", "effect": "allow" }
+            ]
+          }
        }
      }
      ```
-   - For public open-source repositories where even `.opencode/oh-my-opencode-slim.jsonc` should stay out of Git history, exclude it locally via `.git/info/exclude` instead of committing it.
+   - For public open-source repositories where `.opencode/opencode.jsonc` should stay out of Git history, exclude it locally via `.git/info/exclude` instead of committing it.
 5. **Automation Scripting Standard**:
    - **Prioritize Python 3**: For multi-step build helpers, data parsers, geometry/export pipelines, or maintenance scripts, write clean Python 3 scripts (e.g., under `scripts/` or `tools/`) and include Python in `flake.nix`.
 
@@ -156,7 +162,7 @@ Prepare the full project scaffolding upfront before diving into functional imple
      - Project-local Nix symlink `.opencode/skills` (and symlink target updates via `nix build .#skills -o .opencode/skills`) as well as `.opencode/skill/` and `.agents/skills/`.
      - Project-level `.opencode/opencode.json` (including MCP definitions).
    - **Requires reload**:
-     - Creating or editing `.opencode/oh-my-opencode-slim.jsonc` (OMO does not hot-reload the agent registry, prompts, or specialist `skills_add` / `mcps` grants).
+     - Creating or editing `.opencode/opencode.jsonc` agent permissions or `.opencode/oh-my-opencode-slim.jsonc` models/prompts: reload before relying on the changed agent registry.
 2. **Execute Reload Directly When Required**:
    - Whenever `.opencode/oh-my-opencode-slim.jsonc` was created or modified, run:
      ```bash

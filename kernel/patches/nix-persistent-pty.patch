@@ -19,16 +19,15 @@ diff --git a/nix/opencode.nix b/nix/opencode.nix
 index 9f05edf..2846007 100644
 --- a/nix/opencode.nix
 +++ b/nix/opencode.nix
-@@ -1,6 +1,8 @@
- {
+@@ -2,6 +2,7 @@
    lib,
    stdenvNoCC,
-+  stdenv,
+   stdenv,
 +  patchelf,
    callPackage,
    bun,
    nodejs,
-@@ -26,7 +28,8 @@ stdenvNoCC.mkDerivation (finalAttrs: {
+@@ -27,7 +28,8 @@ stdenvNoCC.mkDerivation (finalAttrs: {
      makeBinaryWrapper
      models-dev
      writableTmpDirAsHomeHook
@@ -38,7 +37,7 @@ index 9f05edf..2846007 100644
  
    postPatch = ''
      # NOTE: Relax Bun version check to be a warning instead of an error
-@@ -41,7 +44,25 @@ stdenvNoCC.mkDerivation (finalAttrs: {
+@@ -42,7 +44,25 @@ stdenvNoCC.mkDerivation (finalAttrs: {
      cp -R ${finalAttrs.node_modules}/. .
      patchShebangs node_modules
      patchShebangs packages/*/node_modules

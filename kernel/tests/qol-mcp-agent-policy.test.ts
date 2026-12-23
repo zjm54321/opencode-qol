@@ -1,12 +1,14 @@
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import defaults from "../defaults/oh-my-opencode-slim.json";
+import nativeDefaults from "../defaults/opencode.json";
 import { createBundledMcpPlugin, type BundledServers } from "../plugins/bundled-mcp/src/plugin.ts";
 import type { Context } from "@opencode/plugin/promise/plugin";
 import { mergePluginConfigs } from "../vendor/oh-my-opencode-slim/src/config/loader.ts";
 import { resolveFeatureGates } from "../vendor/oh-my-opencode-slim/src/config/feature-gates.ts";
-import { PluginConfigSchema } from "../vendor/oh-my-opencode-slim/src/config/schema.ts";
+import { AgentOverrideConfigSchema, PluginConfigSchema } from "../vendor/oh-my-opencode-slim/src/config/schema.ts";
+import { loadRawPluginConfigFromPath } from "../vendor/oh-my-opencode-slim/src/config/loader.ts";
 import { compilePermissionPolicy } from "../vendor/oh-my-opencode-slim/src/v2/permissions.ts";
 import { createV2Setup } from "../vendor/oh-my-opencode-slim/src/v2/setup.ts";
 import type { V2Context, V2PermissionRule, V2ToolDefinition } from "../vendor/oh-my-opencode-slim/src/v2/types.ts";
@@ -32,6 +34,7 @@ type McpDraft = {
   set(name: string, config: McpConfig): void;
 };
 type Agent = { id: string; permissions?: V2PermissionRule[]; [key: string]: unknown };
+type NativeAgentConfig = { mode?: string; permissions?: V2PermissionRule[]; [key: string]: unknown };
 
 let originalEnv: NodeJS.ProcessEnv;
 let fixture: string;
@@ -62,6 +65,7 @@ afterEach(async () => {
 async function setup(options: {
   override?: Parameters<typeof mergePluginConfigs>[1];
   hostMcps?: Record<string, McpConfig>;
+  nativeAgents?: Record<string, NativeAgentConfig>;
   bundledFirst?: boolean;
   builtBundle?: boolean;
 } = {}) {
@@ -69,6 +73,11 @@ async function setup(options: {
   await mkdir(path.join(directory, ".opencode"), { recursive: true });
   await writeFile(path.join(directory, ".opencode/oh-my-opencode-slim.json"),
     JSON.stringify(mergePluginConfigs(defaults, options.override ?? {})));
+  const nativeAgents: Record<string, NativeAgentConfig> = {
+    ...structuredClone(nativeDefaults.agents), ...options.nativeAgents,
+  };
+  await writeFile(path.join(directory, ".opencode/opencode.json"),
+    JSON.stringify({ ...nativeDefaults, agents: nativeAgents }));
   const transforms: ((draft: McpDraft) => void)[] = [];
   const snapshots: string[][] = [];
   let mcps = new Map<string, McpConfig>();
@@ -81,13 +90,14 @@ async function setup(options: {
     };
     for (const transform of transforms) transform(draft);
   };
-  const agents = new Map<string, Agent>();
+  const agents = new Map<string, Agent>(Object.entries(nativeAgents).filter(([, agent]) => !agent.disabled)
+    .map(([id, agent]) => [id, { id, ...structuredClone(agent) }]));
   const tools = new Map<string, V2ToolDefinition>();
   const registration = () => ({ dispose: async () => {} });
   const nativeSubagent = { description: "Native subagent", execute: async () => ({}) };
   const stored = new Map<string, unknown>();
   const ctx = {
-    app: { name: "opencode", version: "2.2.5" }, options: {},
+    app: { name: "opencode", version: "2.6.7" }, options: {},
     location: { directory, project: { id: "policy-project", directory, canonical: directory } },
     storage: {
       get: async (key: string) => structuredClone(stored.get(key)),
@@ -106,7 +116,7 @@ async function setup(options: {
     agent: {
       transform: async (callback: (draft: unknown) => void) => {
         callback({
-          list: () => [], get: (name: string) => agents.get(name), default() {},
+          list: () => [...agents.values()], get: (name: string) => agents.get(name), default() {},
           update: (name: string, update: (agent: Agent) => void) => {
             const agent = agents.get(name) ?? { id: name };
             update(agent);
@@ -114,6 +124,14 @@ async function setup(options: {
           },
           remove: (name: string) => { agents.delete(name); },
         });
+        // Native host configuration runs after plugin transforms. Use the
+        // actual ordered rules; Slim's registry/compiler remains real.
+        for (const [id, config] of Object.entries(nativeAgents)) {
+          const agent = agents.get(id);
+          if (!agent) continue;
+          if (config.mode) agent.mode = config.mode;
+          agent.permissions = [...(agent.permissions ?? []), ...structuredClone(config.permissions ?? [])];
+        }
         return registration();
       },
       reload: async () => {}, list: async () => [],
@@ -169,10 +187,37 @@ describe("bundled MCP → real Slim V2 agent policy (host-domain harness, not ca
     }
     expect(defaults.backgroundJobs).not.toHaveProperty("mode");
     expect(resolveFeatureGates(parsed)).toEqual({
-      backgroundJobsMode: "managed", managedJobs: true,
+      backgroundJobsMode: "native",
       tui: true, sidebar: true, interview: true, marketplace: true,
       liveConfigRefresh: true, updateChecker: false,
+      presetRouting: true, replaceBuiltinSubagents: true, webfetch: true,
     });
+  });
+
+  test("every Slim agent layer is strict and the real loader emits no migration warnings", async () => {
+    const retired = ["skills", "mcps", "primary", "subagents", "permission", "skills_add",
+      "skills_remove", "skills_include_local", "disabled_skills", "disabled_mcps"];
+    const visit = (value: unknown) => {
+      if (!value || typeof value !== "object") return;
+      for (const [key, child] of Object.entries(value)) {
+        expect(retired).not.toContain(key);
+        visit(child);
+      }
+    };
+    visit(defaults);
+    for (const agent of Object.values(defaults.agents)) expect(AgentOverrideConfigSchema.safeParse(agent).success).toBe(true);
+    for (const preset of Object.values(defaults.presets)) {
+      for (const [name, agent] of Object.entries(preset)) {
+        if (name !== "marketplace") expect(AgentOverrideConfigSchema.safeParse(agent).success).toBe(true);
+      }
+    }
+    const file = path.join(fixture, "strict-slim.json");
+    await writeFile(file, JSON.stringify(defaults));
+    const warn = spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      expect(loadRawPluginConfigFromPath(file)).toBeDefined();
+      expect(warn).not.toHaveBeenCalled();
+    } finally { warn.mockRestore(); }
   });
 
   test.each(["free", "default", "default_with_fallback", "openai"])(
@@ -193,26 +238,19 @@ describe("bundled MCP → real Slim V2 agent policy (host-domain harness, not ca
   );
 
   test("custom primaries retain their delegation scope through QoL defaults and real V2 setup", async () => {
-    const override = {
-      agents: {
-        coworker: {
-          primary: true,
-          subagents: ["explorer", "fixer"],
-          model: "openai/gpt-6.1-sol",
-          skills: ["modern-python"],
-          mcps: ["codegraph"],
-        },
-      },
-    };
-    const parsed = PluginConfigSchema.parse(mergePluginConfigs(defaults, override));
-    expect(parsed.agents?.coworker?.primary).toBe(true);
-    expect(parsed.agents?.coworker?.subagents).toEqual(["explorer", "fixer"]);
-    const h = await setup({ override });
+    const nativeAgents = { coworker: { mode: "primary", permissions: [
+      { action: "subagent", resource: "*", effect: "deny" },
+      { action: "subagent", resource: "explorer", effect: "allow" },
+      { action: "subagent", resource: "fixer", effect: "allow" },
+      { action: "skill", resource: "*", effect: "deny" },
+      { action: "skill", resource: "modern-python", effect: "allow" },
+      { action: "codegraph_*", resource: "*", effect: "allow" },
+      { action: "nixos_*", resource: "*", effect: "deny" },
+      { action: "task_report", resource: "*", effect: "deny" },
+    ] as V2PermissionRule[] } };
+    const h = await setup({ nativeAgents });
     expect(h.agents.get("coworker")?.mode).toBe("primary");
     const policy = h.policy("coworker");
-    for (const tool of ["task_cancel", "task_revive", "wait_for_user", "marketplace_inspect", "marketplace_manage"]) {
-      expect(policy.decide(tool, "*")).toBe("allow");
-    }
     // The native V2 host calls this tool `subagent`; OMO compiles V1 task stances to it.
     expect(policy.decide("subagent", "explorer")).toBe("allow");
     expect(policy.decide("subagent", "fixer")).toBe("allow");
@@ -220,12 +258,19 @@ describe("bundled MCP → real Slim V2 agent policy (host-domain harness, not ca
     expect(policy.decide("task_report", "*")).toBe("deny");
     expect(policy.decide(actions.codegraph, "*")).toBe("allow");
     expect(policy.decide(actions.nixos, "*")).toBe("deny");
+    expect(policy.decide("skill", "modern-python")).toBe("allow");
+    expect(policy.decide("skill", "web-perf")).toBe("deny");
   });
 
   test("the built OMO bundle loads a scoped custom primary and registers task_report directly", async () => {
     const h = await setup({
       builtBundle: true,
-      override: { agents: { coworker: { primary: true, subagents: ["explorer", "fixer"], model: "openai/gpt-6.1-sol" } } },
+      nativeAgents: { coworker: { mode: "primary", permissions: [
+        { action: "subagent", resource: "*", effect: "deny" },
+        { action: "subagent", resource: "explorer", effect: "allow" },
+        { action: "subagent", resource: "fixer", effect: "allow" },
+        { action: "task_report", resource: "*", effect: "deny" },
+      ] } },
     });
     expect(h.agents.get("coworker")?.mode).toBe("primary");
     expect(h.policy("coworker").decide("subagent", "explorer")).toBe("allow");
@@ -261,8 +306,58 @@ describe("bundled MCP → real Slim V2 agent policy (host-domain harness, not ca
     for (const action of [actions.codegraph, actions.nixos]) expect(h.policy("orchestrator").decide(action, "*")).toBe("allow");
   });
 
-  test("an explicit user explorer mcps list replaces the baked allowlist", async () => {
-    const h = await setup({ override: { agents: { explorer: { mcps: ["nixos"] } } } });
+  test("native defaults preserve all migrated Skill, MCP, tool and primary policies", async () => {
+    const h = await setup({ builtBundle: true });
+    const mcps: Record<string, string[]> = {
+      orchestrator: ["codegraph", "nixos"], fixer: ["codegraph", "nixos"],
+      explorer: ["codegraph", "nixos", "context7", "gh_grep"],
+      oracle: ["codegraph"], designer: ["codegraph"], council: ["codegraph"], documenter: ["codegraph"],
+      scout: ["context7", "gh_grep"], "doc-researcher": ["context7", "gh_grep"], "fact-checker": ["context7"],
+      ideator: [], "red-team": [], drafter: [], stylist: [], typesetter: [],
+    };
+    const skills: Record<string, string[]> = {
+      oracle: ["web-perf", "code-review-excellence", "architecture", "simplify"],
+      explorer: ["customer-research", "context7-mcp"],
+      designer: ["ui-ux-pro-max", "make-interfaces-feel-better", "better-icons", "image-generation"],
+      fixer: ["python-code-style", "typescript-advanced-types", "rust-best-practices", "modern-python", "skill-creator"],
+      documenter: ["humanizer-zh", "humanizer", "writing-clearly-and-concisely"],
+      ideator: [], scout: ["customer-research"], "red-team": [], "doc-researcher": [],
+      drafter: ["shuorenhua", "humanizer-zh", "humanizer", "writing-clearly-and-concisely"],
+      "fact-checker": [], stylist: ["image-generation"], typesetter: ["doc-toolchain"],
+    };
+    const inventory = [...new Set(Object.values(skills).flat()), "unlisted-project-skill"];
+    for (const [agent, allowed] of Object.entries(mcps)) {
+      for (const [server, action] of Object.entries(actions))
+        expect(h.policy(agent).decide(action, "*")).toBe(allowed.includes(server) ? "allow" : "deny");
+    }
+    for (const [agent, allowed] of Object.entries(skills)) {
+      for (const skill of inventory)
+        expect(h.policy(agent).decide("skill", skill)).toBe(allowed.includes(skill) ? "allow" : "deny");
+    }
+    expect(h.policy("orchestrator").decide("skill", "start-work")).toBe("allow");
+    expect(h.policy("orchestrator").decide("skill", "web-perf")).toBe("deny");
+    expect(h.policy("orchestrator").decide("skill", "modern-python")).toBe("allow");
+    for (const agent of ["ideator", "red-team", "drafter", "stylist"]) {
+      expect(h.policy(agent).decide("shell", "*")).toBe("deny");
+      expect(h.policy(agent).decide("bash", "*")).toBe("deny");
+    }
+    for (const agent of ["scout", "doc-researcher", "fact-checker", "typesetter"])
+      expect(h.policy(agent).decide("shell", "*")).toBe("allow");
+    for (const agent of ["brainstorm", "scribe", "uncensored"])
+      expect(h.agents.get(agent)?.mode).toBe("primary");
+    expect(h.policy("brainstorm").decide("subagent", "ideator")).toBe("allow");
+    expect(h.policy("brainstorm").decide("subagent", "fixer")).toBe("deny");
+    expect(h.policy("scribe").decide("subagent", "drafter")).toBe("allow");
+    expect(h.policy("uncensored").decide("subagent", "fixer")).toBe("deny");
+  });
+
+  test("explicit native user rules replace the baked explorer MCP grants", async () => {
+    const h = await setup({ nativeAgents: { explorer: { permissions: [
+      { action: "nixos_*", resource: "*", effect: "allow" },
+      { action: "codegraph_*", resource: "*", effect: "deny" },
+      { action: "context7_*", resource: "*", effect: "deny" },
+      { action: "gh_grep_*", resource: "*", effect: "deny" },
+    ] } } });
     expect(h.policy("explorer").decide(actions.nixos, "*")).toBe("allow");
     for (const action of [actions.codegraph, actions.context7, actions.gh_grep]) expect(h.policy("explorer").decide(action, "*")).toBe("deny");
   });
@@ -279,7 +374,7 @@ describe("bundled MCP → real Slim V2 agent policy (host-domain harness, not ca
     // harness; the contract proven here is preserving the authoritative flag.
   });
 
-  test("reproduces the former late-inventory hole with the same real setup functions", async () => {
+  test("native oracle rules still apply when bundled MCP registers after Slim", async () => {
     const h = await setup({ bundledFirst: false });
     expect(h.snapshots.every(snapshot => !snapshot.includes("codegraph"))).toBe(true);
     expect(h.mcps.has("codegraph")).toBe(true);

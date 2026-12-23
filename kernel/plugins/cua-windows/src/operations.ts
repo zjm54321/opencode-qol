@@ -94,7 +94,7 @@ function operation<I extends z.ZodType, O extends z.ZodType>(
   return { input, output, description, ...options };
 }
 
-// Public parameters follow deepseek-harness dsh-v0.3.0-rc.2. The QoL server
+// Public parameters follow deepseek-harness dsh-v0.3.0-rc.4. The QoL server
 // adds size ceilings and does not expose the native provider's host configuration.
 export const operations = {
   getCapabilities: operation(empty, z.strictObject({

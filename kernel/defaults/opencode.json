@@ -19,7 +19,220 @@
         { "action": "subagent", "resource": "validator", "effect": "allow" },
         { "action": "subagent", "resource": "councillor-alpha", "effect": "allow" },
         { "action": "subagent", "resource": "councillor-beta", "effect": "allow" },
-        { "action": "subagent", "resource": "councillor-gamma", "effect": "allow" }
+        { "action": "subagent", "resource": "councillor-gamma", "effect": "allow" },
+        { "action": "skill", "resource": "*", "effect": "allow" },
+        { "action": "skill", "resource": "customer-research", "effect": "deny" },
+        { "action": "skill", "resource": "context7-mcp", "effect": "deny" },
+        { "action": "skill", "resource": "ui-ux-pro-max", "effect": "deny" },
+        { "action": "skill", "resource": "make-interfaces-feel-better", "effect": "deny" },
+        { "action": "skill", "resource": "better-icons", "effect": "deny" },
+        { "action": "skill", "resource": "python-code-style", "effect": "deny" },
+        { "action": "skill", "resource": "typescript-advanced-types", "effect": "deny" },
+        { "action": "skill", "resource": "rust-best-practices", "effect": "deny" },
+        { "action": "skill", "resource": "web-perf", "effect": "deny" },
+        { "action": "skill", "resource": "code-review-excellence", "effect": "deny" },
+        { "action": "skill", "resource": "architecture", "effect": "deny" },
+        { "action": "skill", "resource": "simplify", "effect": "deny" },
+        { "action": "skill", "resource": "humanizer-zh", "effect": "deny" },
+        { "action": "skill", "resource": "humanizer", "effect": "deny" },
+        { "action": "skill", "resource": "writing-clearly-and-concisely", "effect": "deny" },
+        { "action": "skill", "resource": "shuorenhua", "effect": "deny" },
+        { "action": "skill", "resource": "output-presentation", "effect": "deny" },
+        { "action": "skill", "resource": "doc-toolchain", "effect": "deny" },
+        { "action": "codegraph_*", "resource": "*", "effect": "allow" },
+        { "action": "nixos_*", "resource": "*", "effect": "allow" },
+        { "action": "context7_*", "resource": "*", "effect": "deny" },
+        { "action": "gh_grep_*", "resource": "*", "effect": "deny" }
+      ]
+    },
+    "oracle": {
+      "permissions": [
+        { "action": "skill", "resource": "*", "effect": "deny" },
+        { "action": "skill", "resource": "web-perf", "effect": "allow" },
+        { "action": "skill", "resource": "code-review-excellence", "effect": "allow" },
+        { "action": "skill", "resource": "architecture", "effect": "allow" },
+        { "action": "skill", "resource": "simplify", "effect": "allow" },
+        { "action": "codegraph_*", "resource": "*", "effect": "allow" },
+        { "action": "nixos_*", "resource": "*", "effect": "deny" },
+        { "action": "context7_*", "resource": "*", "effect": "deny" },
+        { "action": "gh_grep_*", "resource": "*", "effect": "deny" }
+      ]
+    },
+    "explorer": {
+      "permissions": [
+        { "action": "skill", "resource": "*", "effect": "deny" },
+        { "action": "skill", "resource": "customer-research", "effect": "allow" },
+        { "action": "skill", "resource": "context7-mcp", "effect": "allow" },
+        { "action": "codegraph_*", "resource": "*", "effect": "allow" },
+        { "action": "nixos_*", "resource": "*", "effect": "allow" },
+        { "action": "context7_*", "resource": "*", "effect": "allow" },
+        { "action": "gh_grep_*", "resource": "*", "effect": "allow" }
+      ]
+    },
+    "designer": {
+      "permissions": [
+        { "action": "skill", "resource": "*", "effect": "deny" },
+        { "action": "skill", "resource": "ui-ux-pro-max", "effect": "allow" },
+        { "action": "skill", "resource": "make-interfaces-feel-better", "effect": "allow" },
+        { "action": "skill", "resource": "better-icons", "effect": "allow" },
+        { "action": "skill", "resource": "image-generation", "effect": "allow" },
+        { "action": "codegraph_*", "resource": "*", "effect": "allow" },
+        { "action": "nixos_*", "resource": "*", "effect": "deny" },
+        { "action": "context7_*", "resource": "*", "effect": "deny" },
+        { "action": "gh_grep_*", "resource": "*", "effect": "deny" }
+      ]
+    },
+    "fixer": {
+      "permissions": [
+        { "action": "skill", "resource": "*", "effect": "deny" },
+        { "action": "skill", "resource": "python-code-style", "effect": "allow" },
+        { "action": "skill", "resource": "typescript-advanced-types", "effect": "allow" },
+        { "action": "skill", "resource": "rust-best-practices", "effect": "allow" },
+        { "action": "skill", "resource": "modern-python", "effect": "allow" },
+        { "action": "skill", "resource": "skill-creator", "effect": "allow" },
+        { "action": "codegraph_*", "resource": "*", "effect": "allow" },
+        { "action": "nixos_*", "resource": "*", "effect": "allow" },
+        { "action": "context7_*", "resource": "*", "effect": "deny" },
+        { "action": "gh_grep_*", "resource": "*", "effect": "deny" }
+      ]
+    },
+    "council": {
+      "permissions": [
+        { "action": "codegraph_*", "resource": "*", "effect": "allow" },
+        { "action": "nixos_*", "resource": "*", "effect": "deny" },
+        { "action": "context7_*", "resource": "*", "effect": "deny" },
+        { "action": "gh_grep_*", "resource": "*", "effect": "deny" }
+      ]
+    },
+    "documenter": {
+      "permissions": [
+        { "action": "skill", "resource": "*", "effect": "deny" },
+        { "action": "skill", "resource": "humanizer-zh", "effect": "allow" },
+        { "action": "skill", "resource": "humanizer", "effect": "allow" },
+        { "action": "skill", "resource": "writing-clearly-and-concisely", "effect": "allow" },
+        { "action": "codegraph_*", "resource": "*", "effect": "allow" },
+        { "action": "nixos_*", "resource": "*", "effect": "deny" },
+        { "action": "context7_*", "resource": "*", "effect": "deny" },
+        { "action": "gh_grep_*", "resource": "*", "effect": "deny" }
+      ]
+    },
+    "ideator": {
+      "permissions": [
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "shell", "resource": "*", "effect": "deny" },
+        { "action": "bash", "resource": "*", "effect": "deny" },
+        { "action": "webfetch", "resource": "*", "effect": "deny" },
+        { "action": "websearch", "resource": "*", "effect": "deny" },
+        { "action": "skill", "resource": "*", "effect": "deny" },
+        { "action": "codegraph_*", "resource": "*", "effect": "deny" },
+        { "action": "nixos_*", "resource": "*", "effect": "deny" },
+        { "action": "context7_*", "resource": "*", "effect": "deny" },
+        { "action": "gh_grep_*", "resource": "*", "effect": "deny" }
+      ]
+    },
+    "scout": {
+      "permissions": [
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "shell", "resource": "*", "effect": "allow" },
+        { "action": "bash", "resource": "*", "effect": "allow" },
+        { "action": "webfetch", "resource": "*", "effect": "allow" },
+        { "action": "websearch", "resource": "*", "effect": "allow" },
+        { "action": "skill", "resource": "*", "effect": "deny" },
+        { "action": "skill", "resource": "customer-research", "effect": "allow" },
+        { "action": "codegraph_*", "resource": "*", "effect": "deny" },
+        { "action": "nixos_*", "resource": "*", "effect": "deny" },
+        { "action": "context7_*", "resource": "*", "effect": "allow" },
+        { "action": "gh_grep_*", "resource": "*", "effect": "allow" }
+      ]
+    },
+    "red-team": {
+      "permissions": [
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "shell", "resource": "*", "effect": "deny" },
+        { "action": "bash", "resource": "*", "effect": "deny" },
+        { "action": "webfetch", "resource": "*", "effect": "deny" },
+        { "action": "websearch", "resource": "*", "effect": "deny" },
+        { "action": "skill", "resource": "*", "effect": "deny" },
+        { "action": "codegraph_*", "resource": "*", "effect": "deny" },
+        { "action": "nixos_*", "resource": "*", "effect": "deny" },
+        { "action": "context7_*", "resource": "*", "effect": "deny" },
+        { "action": "gh_grep_*", "resource": "*", "effect": "deny" }
+      ]
+    },
+    "doc-researcher": {
+      "permissions": [
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "shell", "resource": "*", "effect": "allow" },
+        { "action": "bash", "resource": "*", "effect": "allow" },
+        { "action": "webfetch", "resource": "*", "effect": "allow" },
+        { "action": "websearch", "resource": "*", "effect": "allow" },
+        { "action": "skill", "resource": "*", "effect": "deny" },
+        { "action": "codegraph_*", "resource": "*", "effect": "deny" },
+        { "action": "nixos_*", "resource": "*", "effect": "deny" },
+        { "action": "context7_*", "resource": "*", "effect": "allow" },
+        { "action": "gh_grep_*", "resource": "*", "effect": "allow" }
+      ]
+    },
+    "drafter": {
+      "permissions": [
+        { "action": "edit", "resource": "*", "effect": "allow" },
+        { "action": "shell", "resource": "*", "effect": "deny" },
+        { "action": "bash", "resource": "*", "effect": "deny" },
+        { "action": "webfetch", "resource": "*", "effect": "deny" },
+        { "action": "websearch", "resource": "*", "effect": "deny" },
+        { "action": "skill", "resource": "*", "effect": "deny" },
+        { "action": "skill", "resource": "shuorenhua", "effect": "allow" },
+        { "action": "skill", "resource": "humanizer-zh", "effect": "allow" },
+        { "action": "skill", "resource": "humanizer", "effect": "allow" },
+        { "action": "skill", "resource": "writing-clearly-and-concisely", "effect": "allow" },
+        { "action": "codegraph_*", "resource": "*", "effect": "deny" },
+        { "action": "nixos_*", "resource": "*", "effect": "deny" },
+        { "action": "context7_*", "resource": "*", "effect": "deny" },
+        { "action": "gh_grep_*", "resource": "*", "effect": "deny" }
+      ]
+    },
+    "fact-checker": {
+      "permissions": [
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "shell", "resource": "*", "effect": "allow" },
+        { "action": "bash", "resource": "*", "effect": "allow" },
+        { "action": "webfetch", "resource": "*", "effect": "allow" },
+        { "action": "websearch", "resource": "*", "effect": "allow" },
+        { "action": "skill", "resource": "*", "effect": "deny" },
+        { "action": "codegraph_*", "resource": "*", "effect": "deny" },
+        { "action": "nixos_*", "resource": "*", "effect": "deny" },
+        { "action": "context7_*", "resource": "*", "effect": "allow" },
+        { "action": "gh_grep_*", "resource": "*", "effect": "deny" }
+      ]
+    },
+    "stylist": {
+      "permissions": [
+        { "action": "edit", "resource": "*", "effect": "allow" },
+        { "action": "shell", "resource": "*", "effect": "deny" },
+        { "action": "bash", "resource": "*", "effect": "deny" },
+        { "action": "webfetch", "resource": "*", "effect": "deny" },
+        { "action": "websearch", "resource": "*", "effect": "deny" },
+        { "action": "skill", "resource": "*", "effect": "deny" },
+        { "action": "skill", "resource": "image-generation", "effect": "allow" },
+        { "action": "codegraph_*", "resource": "*", "effect": "deny" },
+        { "action": "nixos_*", "resource": "*", "effect": "deny" },
+        { "action": "context7_*", "resource": "*", "effect": "deny" },
+        { "action": "gh_grep_*", "resource": "*", "effect": "deny" }
+      ]
+    },
+    "typesetter": {
+      "permissions": [
+        { "action": "edit", "resource": "*", "effect": "allow" },
+        { "action": "shell", "resource": "*", "effect": "allow" },
+        { "action": "bash", "resource": "*", "effect": "allow" },
+        { "action": "webfetch", "resource": "*", "effect": "deny" },
+        { "action": "websearch", "resource": "*", "effect": "deny" },
+        { "action": "skill", "resource": "*", "effect": "deny" },
+        { "action": "skill", "resource": "doc-toolchain", "effect": "allow" },
+        { "action": "codegraph_*", "resource": "*", "effect": "deny" },
+        { "action": "nixos_*", "resource": "*", "effect": "deny" },
+        { "action": "context7_*", "resource": "*", "effect": "deny" },
+        { "action": "gh_grep_*", "resource": "*", "effect": "deny" }
       ]
     },
     "brainstorm": {

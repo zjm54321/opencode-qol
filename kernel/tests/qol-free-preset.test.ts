@@ -19,12 +19,15 @@ test("free preset preserves specialist skills and MCP isolation", () => {
   expect(preset.documenter.model).toBe("opencode/mimo-v2.6-flash-free");
   expect(preset.council.model).toBe("opencode/deepseek-v4.1-flash-free");
   for (const role of ["fixer", "oracle", "explorer", "designer", "documenter"] as const) {
-    expect(preset[role].skills).toEqual(config.agents[role].skills);
-    expect(preset[role].mcps).toEqual(config.agents[role].mcps);
-    for (const skill of preset[role].skills) expect(preset.orchestrator.skills).toContain(`!${skill}`);
+    expect(preset[role]).not.toHaveProperty("skills");
+    expect(preset[role]).not.toHaveProperty("mcps");
+    expect(opencode.agents[role].permissions).toContainEqual({ action: "skill", resource: "*", effect: "deny" });
   }
-  expect(preset.orchestrator.mcps).toEqual(["codegraph", "nixos"]);
-  expect(preset.council.mcps).toEqual(["codegraph"]);
+  expect(opencode.agents.orchestrator.permissions).toContainEqual({ action: "codegraph_*", resource: "*", effect: "allow" });
+  expect(opencode.agents.orchestrator.permissions).toContainEqual({ action: "nixos_*", resource: "*", effect: "allow" });
+  expect(opencode.agents.orchestrator.permissions).toContainEqual({ action: "context7_*", resource: "*", effect: "deny" });
+  expect(opencode.agents.orchestrator.permissions).toContainEqual({ action: "gh_grep_*", resource: "*", effect: "deny" });
+  expect(opencode.agents.council.permissions).toContainEqual({ action: "codegraph_*", resource: "*", effect: "allow" });
   expect(preset.marketplace.agents).toEqual(["alvin/documenter"]);
   expect(config.council.presets.free).toEqual({
     alpha: { model: "opencode/nemotron-3-ultra-free" },

@@ -20,13 +20,12 @@ diff --git a/packages/plugin/src/host.ts b/packages/plugin/src/host.ts
 index 8e8d776..3e7d4f6 100644
 --- a/packages/plugin/src/host.ts
 +++ b/packages/plugin/src/host.ts
-@@ -37,7 +37,8 @@ export function resolve(input: Target): Entrypoints {
+@@ -61,7 +61,7 @@ export function resolve(input: Target): Entrypoints {
+       try {
          return resolveModule(specifier, target.directory)
        } catch (error) {
-         if (
--          !(error instanceof Error) ||
-+          typeof error !== "object" ||
-+          error === null ||
-           !("code" in error) ||
-           ![
-             "ENOENT",
+-        if (!(error instanceof Error) || !("code" in error) || !MISSING_CODES.has(String(error.code))) throw error
++        if (typeof error !== "object" || error === null || !("code" in error) || !MISSING_CODES.has(String(error.code))) throw error
+       }
+     }
+     return undefined

@@ -2,7 +2,7 @@
   description = "OpenCode Solution: pinned OpenCode with built-in quality-of-life plugins";
 
   inputs = {
-    opencode.url = "github:anomalyco/opencode/v2.5.1";
+    opencode.url = "github:anomalyco/opencode/v2.6.7";
     nixpkgs.follows = "opencode/nixpkgs";
     ghostty-src = {
       url = "github:ghostty-org/ghostty/ab0b9da9e88fcb4b0533a1854e84628f663930af";
@@ -81,7 +81,7 @@
       flake = false;
     };
     oh-my-opencode-slim-src = {
-      url = "github:alvinunreal/oh-my-opencode-slim/v3.0.9";
+      url = "github:alvinunreal/oh-my-opencode-slim/v3.0.10";
       flake = false;
     };
     billion-context-src = {

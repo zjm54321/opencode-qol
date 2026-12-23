@@ -1,173 +1,62 @@
 {
-  "$schema": "https://unpkg.com/oh-my-opencode-slim@3.0.9/oh-my-opencode-slim.schema.json",
+  "$schema": "https://unpkg.com/oh-my-opencode-slim@3.0.10/oh-my-opencode-slim.schema.json",
   "autoUpdate": false,
   "presets": {
     "free": {
       "marketplace": { "agents": ["alvin/documenter"] },
       "orchestrator": {
         "model": "opencode/glm-5.3-flash-free",
-        "variant": "max",
-        "skills": [
-          "*",
-          "!customer-research",
-          "!context7-mcp",
-          "!ui-ux-pro-max",
-          "!make-interfaces-feel-better",
-          "!better-icons",
-          "!image-generation",
-          "!python-code-style",
-          "!typescript-advanced-types",
-          "!rust-best-practices",
-          "!modern-python",
-          "!skill-creator",
-          "!web-perf",
-          "!code-review-excellence",
-          "!architecture",
-          "!simplify",
-          "!humanizer-zh",
-          "!humanizer",
-          "!writing-clearly-and-concisely",
-          "!shuorenhua",
-          "!output-presentation",
-          "!doc-toolchain"
-        ],
-        "mcps": ["codegraph", "nixos"]
+        "variant": "max"
       },
       "fixer": {
         "model": "opencode/deepseek-v4.1-flash-free",
-        "variant": "max",
-        "skills": ["python-code-style", "typescript-advanced-types", "rust-best-practices", "modern-python", "skill-creator"],
-        "mcps": ["codegraph", "nixos"]
+        "variant": "max"
       },
       "oracle": {
-        "model": "opencode/nemotron-3-ultra-free",
-        "skills": ["web-perf", "code-review-excellence", "architecture", "simplify"],
-        "mcps": ["codegraph"]
+        "model": "opencode/nemotron-3-ultra-free"
       },
       "explorer": {
-        "model": "opencode/nemotron-3.5-lightning-free",
-        "skills": ["customer-research", "context7-mcp"],
-        "mcps": ["codegraph", "context7", "gh_grep", "nixos"]
+        "model": "opencode/nemotron-3.5-lightning-free"
       },
       "designer": {
-        "model": "opencode/mimo-v2.6-flash-free",
-        "skills": ["ui-ux-pro-max", "make-interfaces-feel-better", "better-icons", "image-generation"],
-        "mcps": ["codegraph"]
+        "model": "opencode/mimo-v2.6-flash-free"
       },
       "documenter": {
-        "model": "opencode/mimo-v2.6-flash-free",
-        "skills": ["humanizer-zh", "humanizer", "writing-clearly-and-concisely"],
-        "mcps": ["codegraph"]
+        "model": "opencode/mimo-v2.6-flash-free"
       },
       "council": {
-        "model": "opencode/deepseek-v4.1-flash-free",
-        "mcps": ["codegraph"]
+        "model": "opencode/deepseek-v4.1-flash-free"
       }
     },
     "default": {
       "marketplace": { "agents": ["alvin/documenter"] },
       "orchestrator": {
         "model": "anthropic/claude-opus-5-5",
-        "variant": "high",
-        "skills": [
-          "*",
-          "!customer-research",
-          "!context7-mcp",
-          "!ui-ux-pro-max",
-          "!make-interfaces-feel-better",
-          "!better-icons",
-          "!python-code-style",
-          "!typescript-advanced-types",
-          "!rust-best-practices",
-          "!web-perf",
-          "!code-review-excellence",
-          "!architecture",
-          "!simplify",
-          "!humanizer-zh",
-          "!humanizer",
-          "!writing-clearly-and-concisely",
-          "!shuorenhua",
-          "!output-presentation",
-          "!doc-toolchain"
-        ],
-        "mcps": [
-          "codegraph",
-          "nixos"
-        ]
+        "variant": "high"
       },
       "oracle": {
         "model": "openai/gpt-6.3-astra",
-        "variant": "max",
-        "skills": [
-          "web-perf",
-          "code-review-excellence",
-          "architecture",
-          "simplify"
-        ],
-        "mcps": [
-          "codegraph"
-        ]
+        "variant": "max"
       },
       "explorer": {
         "model": "openai/gpt-6-luna",
-        "variant": "xhigh",
-        "skills": [
-          "customer-research",
-          "context7-mcp"
-        ],
-        "mcps": [
-          "codegraph",
-          "context7",
-          "gh_grep",
-          "nixos"
-        ]
+        "variant": "xhigh"
       },
       "designer": {
         "model": "anthropic/claude-opus-5-5",
-        "variant": "high",
-        "skills": [
-          "ui-ux-pro-max",
-          "make-interfaces-feel-better",
-          "better-icons",
-          "image-generation"
-        ],
-        "mcps": [
-          "codegraph"
-        ]
+        "variant": "high"
       },
       "fixer": {
         "model": "openai/gpt-6.2-sol",
-        "variant": "xhigh",
-        "skills": [
-          "python-code-style",
-          "typescript-advanced-types",
-          "rust-best-practices",
-          "modern-python",
-          "skill-creator"
-        ],
-        "mcps": [
-          "codegraph",
-          "nixos"
-        ]
+        "variant": "xhigh"
       },
       "council": {
         "model": "openai/gpt-6.2-sol",
-        "variant": "max",
-        "mcps": [
-          "codegraph"
-        ]
+        "variant": "max"
       },
       "documenter": {
         "model": "google/gemini-4-hydrogen",
-        "variant": "high",
-        "skills": [
-          "humanizer-zh",
-          "humanizer",
-          "writing-clearly-and-concisely"
-        ],
-        "mcps": [
-          "codegraph"
-        ]
+        "variant": "high"
       }
     },
     "default_with_fallback": {
@@ -178,31 +67,6 @@
           { "id": "google/gemini-4-neon", "variant": "high" },
           { "id": "anthropic/claude-fable-5-2", "variant": "high" },
           { "id": "openrouter/z-ai/glm-5.3", "variant": "high" }
-        ],
-        "skills": [
-          "*",
-          "!customer-research",
-          "!context7-mcp",
-          "!ui-ux-pro-max",
-          "!make-interfaces-feel-better",
-          "!better-icons",
-          "!python-code-style",
-          "!typescript-advanced-types",
-          "!rust-best-practices",
-          "!web-perf",
-          "!code-review-excellence",
-          "!architecture",
-          "!simplify",
-          "!humanizer-zh",
-          "!humanizer",
-          "!writing-clearly-and-concisely",
-          "!shuorenhua",
-          "!output-presentation",
-          "!doc-toolchain"
-        ],
-        "mcps": [
-          "codegraph",
-          "nixos"
         ]
       },
       "oracle": {
@@ -210,15 +74,6 @@
           { "id": "openai/gpt-6.3-astra", "variant": "max" },
           { "id": "anthropic/claude-opus-5-5", "variant": "max" },
           { "id": "openrouter/z-ai/glm-5.3", "variant": "max" }
-        ],
-        "skills": [
-          "web-perf",
-          "code-review-excellence",
-          "architecture",
-          "simplify"
-        ],
-        "mcps": [
-          "codegraph"
         ]
       },
       "explorer": {
@@ -228,16 +83,6 @@
           { "id": "openrouter/z-ai/glm-5.3-flash", "variant": "xhigh" },
           { "id": "anthropic/claude-haiku-5-5", "variant": "xhigh" },
           { "id": "google/gemini-4-hydrogen", "variant": "high" }
-        ],
-        "skills": [
-          "customer-research",
-          "context7-mcp"
-        ],
-        "mcps": [
-          "codegraph",
-          "context7",
-          "gh_grep",
-          "nixos"
         ]
       },
       "designer": {
@@ -247,15 +92,6 @@
           { "id": "openrouter/moonshotai/kimi-k3", "variant": "high" },
           { "id": "openrouter/z-ai/glm-5.3", "variant": "high" },
           { "id": "google/gemini-4-hydrogen", "variant": "high" }
-        ],
-        "skills": [
-          "ui-ux-pro-max",
-          "make-interfaces-feel-better",
-          "better-icons",
-          "image-generation"
-        ],
-        "mcps": [
-          "codegraph"
         ]
       },
       "fixer": {
@@ -264,17 +100,6 @@
           { "id": "openrouter/deepseek/deepseek-v4.1-flash", "variant": "high" },
           { "id": "openrouter/z-ai/glm-5.3", "variant": "high" },
           { "id": "anthropic/claude-opus-5-5", "variant": "high" }
-        ],
-        "skills": [
-          "python-code-style",
-          "typescript-advanced-types",
-          "rust-best-practices",
-          "modern-python",
-          "skill-creator"
-        ],
-        "mcps": [
-          "codegraph",
-          "nixos"
         ]
       },
       "council": {
@@ -282,9 +107,6 @@
           { "id": "openai/gpt-6.2-sol", "variant": "max" },
           { "id": "anthropic/claude-opus-5-5", "variant": "high" },
           { "id": "google/gemini-4-hydrogen", "variant": "high" }
-        ],
-        "mcps": [
-          "codegraph"
         ]
       },
       "documenter": {
@@ -293,14 +115,6 @@
           { "id": "openrouter/deepseek/deepseek-v4.1-flash", "variant": "medium" },
           { "id": "openrouter/z-ai/glm-5.3", "variant": "high" },
           { "id": "anthropic/claude-haiku-5-5", "variant": "max" }
-        ],
-        "skills": [
-          "humanizer-zh",
-          "humanizer",
-          "writing-clearly-and-concisely"
-        ],
-        "mcps": [
-          "codegraph"
         ]
       }
     },
@@ -308,106 +122,31 @@
       "marketplace": { "agents": ["alvin/documenter"] },
       "orchestrator": {
         "model": "openai/gpt-6.2-sol",
-        "variant": "xhigh",
-        "skills": [
-          "*",
-          "!customer-research",
-          "!context7-mcp",
-          "!ui-ux-pro-max",
-          "!make-interfaces-feel-better",
-          "!better-icons",
-          "!python-code-style",
-          "!typescript-advanced-types",
-          "!rust-best-practices",
-          "!web-perf",
-          "!code-review-excellence",
-          "!architecture",
-          "!simplify",
-          "!humanizer-zh",
-          "!humanizer",
-          "!writing-clearly-and-concisely",
-          "!shuorenhua",
-          "!output-presentation",
-          "!doc-toolchain"
-        ],
-        "mcps": [
-          "codegraph",
-          "nixos"
-        ]
+        "variant": "xhigh"
       },
       "oracle": {
         "model": "openai/gpt-6.3-astra",
-        "variant": "max",
-        "skills": [
-          "web-perf",
-          "code-review-excellence",
-          "architecture",
-          "simplify"
-        ],
-        "mcps": [
-          "codegraph"
-        ]
+        "variant": "max"
       },
       "explorer": {
         "model": "openai/gpt-6-luna",
-        "variant": "xhigh",
-        "skills": [
-          "customer-research",
-          "context7-mcp"
-        ],
-        "mcps": [
-          "codegraph",
-          "context7",
-          "gh_grep",
-          "nixos"
-        ]
+        "variant": "xhigh"
       },
       "designer": {
         "model": "openai/gpt-6.2-sol",
-        "variant": "high",
-        "skills": [
-          "ui-ux-pro-max",
-          "make-interfaces-feel-better",
-          "better-icons",
-          "image-generation"
-        ],
-        "mcps": [
-          "codegraph"
-        ]
+        "variant": "high"
       },
       "fixer": {
         "model": "openai/gpt-6.2-sol",
-        "variant": "xhigh",
-        "skills": [
-          "python-code-style",
-          "typescript-advanced-types",
-          "rust-best-practices",
-          "modern-python",
-          "skill-creator"
-        ],
-        "mcps": [
-          "codegraph",
-          "nixos"
-        ]
+        "variant": "xhigh"
       },
       "council": {
         "model": "openai/gpt-6.2-sol",
-        "variant": "max",
-        "mcps": [
-          "codegraph"
-        ]
+        "variant": "max"
       },
       "documenter": {
         "model": "openai/gpt-6-luna",
-        "variant": "max",
-        "skills": [
-          "humanizer-zh",
-          "humanizer",
-          "writing-clearly-and-concisely"
-        ],
-        "mcps": [
-          "codegraph"
-        ]
+        "variant": "max"
       }
     }
   },
@@ -464,224 +203,52 @@
     "observer"
   ],
   "agents": {
-    "orchestrator": {
-      "skills": [
-        "*",
-        "!customer-research",
-        "!context7-mcp",
-        "!ui-ux-pro-max",
-        "!make-interfaces-feel-better",
-        "!better-icons",
-        "!python-code-style",
-        "!typescript-advanced-types",
-        "!rust-best-practices",
-        "!web-perf",
-        "!code-review-excellence",
-        "!architecture",
-        "!simplify",
-        "!humanizer-zh",
-        "!humanizer",
-        "!writing-clearly-and-concisely",
-        "!shuorenhua",
-        "!output-presentation",
-        "!doc-toolchain"
-      ],
-      "mcps": [
-        "codegraph",
-        "nixos"
-      ]
-    },
-    "oracle": {
-      "skills": [
-        "web-perf",
-        "code-review-excellence",
-        "architecture",
-        "simplify"
-      ],
-      "mcps": [
-        "codegraph"
-      ]
-    },
-    "explorer": {
-      "skills": [
-        "customer-research",
-        "context7-mcp"
-      ],
-      "mcps": [
-        "codegraph",
-        "context7",
-        "gh_grep",
-        "nixos"
-      ]
-    },
-    "designer": {
-      "skills": [
-        "ui-ux-pro-max",
-        "make-interfaces-feel-better",
-        "better-icons",
-        "image-generation"
-      ],
-      "mcps": [
-        "codegraph"
-      ]
-    },
-    "fixer": {
-      "skills": [
-        "python-code-style",
-        "typescript-advanced-types",
-        "rust-best-practices",
-        "modern-python",
-        "skill-creator"
-      ],
-      "mcps": [
-        "codegraph",
-        "nixos"
-      ]
-    },
-    "council": {
-      "mcps": [
-        "codegraph"
-      ]
-    },
-    "documenter": {
-      "skills": [
-        "humanizer-zh",
-        "humanizer",
-        "writing-clearly-and-concisely"
-      ],
-      "mcps": [
-        "codegraph"
-      ]
-    },
     "ideator": {
       "description": "发散：从多个角度产出候选想法，写清怎么起作用和前提；不评判、不调研",
       "model": [
         { "id": "anthropic/claude-opus-5-5", "variant": "high" }
-      ],
-      "permission": {
-        "edit": "deny",
-        "bash": "deny",
-        "webfetch": "deny",
-        "websearch": "deny"
-      },
-      "mcps": [],
-      "skills": []
+      ]
     },
     "scout": {
       "description": "调研：查先例、数据、论文和产品，交带链接的支持和反对证据；不下结论",
       "model": [
         { "id": "openai/gpt-6-luna", "variant": "xhigh" }
-      ],
-      "permission": {
-        "edit": "deny",
-        "bash": "allow",
-        "webfetch": "allow",
-        "websearch": "allow"
-      },
-      "mcps": [
-        "context7",
-        "gh_grep"
-      ],
-      "skills": [
-        "customer-research"
       ]
     },
     "red-team": {
       "description": "挑战：最强复述、最有力反驳、失败信号和事前验尸；不迎合",
       "model": [
         { "id": "openai/gpt-6.3-astra", "variant": "max" }
-      ],
-      "permission": {
-        "edit": "deny",
-        "bash": "deny",
-        "webfetch": "deny",
-        "websearch": "deny"
-      },
-      "mcps": [],
-      "skills": []
+      ]
     },
     "doc-researcher": {
       "description": "资料：收集带来源的事实、数字和引文清单，标出缺口；不写正文",
       "model": [
         { "id": "openai/gpt-6-luna", "variant": "xhigh" }
-      ],
-      "permission": {
-        "edit": "deny",
-        "bash": "allow",
-        "webfetch": "allow",
-        "websearch": "allow"
-      },
-      "mcps": [
-        "context7",
-        "gh_grep"
-      ],
-      "skills": []
+      ]
     },
     "drafter": {
       "description": "执笔：按大纲和资料写中英文稿，标出缺证据处，中文去 AI 味",
       "model": [
         { "id": "anthropic/claude-opus-5-5", "variant": "high" }
-      ],
-      "permission": {
-        "edit": "allow",
-        "bash": "deny",
-        "webfetch": "deny",
-        "websearch": "deny"
-      },
-      "mcps": [],
-      "skills": [
-        "shuorenhua",
-        "humanizer-zh",
-        "humanizer",
-        "writing-clearly-and-concisely"
       ]
     },
     "fact-checker": {
       "description": "核查：逐条核对事实、数字、引文和参考文献，只报问题不改稿",
       "model": [
         { "id": "openai/gpt-6.3-astra", "variant": "high" }
-      ],
-      "permission": {
-        "edit": "deny",
-        "bash": "allow",
-        "webfetch": "allow",
-        "websearch": "allow"
-      },
-      "mcps": [
-        "context7"
-      ],
-      "skills": []
+      ]
     },
     "stylist": {
       "description": "样式：定配色、字体、版式和配图，出视觉方案并复审渲染页面；不改内容、不编译",
       "model": [
         { "id": "anthropic/claude-opus-5-5", "variant": "high" }
-      ],
-      "permission": {
-        "edit": "allow",
-        "bash": "deny",
-        "webfetch": "deny",
-        "websearch": "deny"
-      },
-      "mcps": [],
-      "skills": [
-        "image-generation"
       ]
     },
     "typesetter": {
       "description": "排版：生成 docx/pptx/PDF/LaTeX，编译并渲染页面逐页自查",
       "model": [
         { "id": "openai/gpt-6.2-sol", "variant": "high" }
-      ],
-      "permission": {
-        "edit": "allow",
-        "bash": "allow",
-        "webfetch": "deny",
-        "websearch": "deny"
-      },
-      "mcps": [],
-      "skills": [
-        "doc-toolchain"
       ]
     }
   },

@@ -54,27 +54,27 @@ afterAll(async () => {
 
 describe("display version", () => {
   test("appends the current QoL revision exactly once to the real base version", () => {
-    expect(mod.qolVersion("2.5.1")).toBe("2.5.1-qol.2");
-    expect(mod.qolVersion("2.5.1-qol")).toBe("2.5.1-qol.2");
+    expect(mod.qolVersion("2.6.7")).toBe("2.6.7-qol.1");
+    expect(mod.qolVersion("2.6.7-qol")).toBe("2.6.7-qol.1");
     for (let revision = 1; revision <= 9; revision++) {
-      expect(mod.qolVersion(`2.5.1-qol.${revision}`)).toBe("2.5.1-qol.2");
+      expect(mod.qolVersion(`2.6.7-qol.${revision}`)).toBe("2.6.7-qol.1");
     }
-    expect(mod.qolVersion(mod.qolVersion("2.5.1"))).toBe("2.5.1-qol.2");
-    expect(mod.qolVersion("v2.5.1")).toBe("2.5.1-qol.2");
-    expect(mod.qolVersion("local")).toBe("local-qol.2");
+    expect(mod.qolVersion(mod.qolVersion("2.6.7"))).toBe("2.6.7-qol.1");
+    expect(mod.qolVersion("v2.6.7")).toBe("2.6.7-qol.1");
+    expect(mod.qolVersion("local")).toBe("local-qol.1");
     expect(mod.qolVersion("")).toBe("");
   });
 
   test("follows a future core bump instead of pinning a number", () => {
-    expect(mod.qolVersion("2.6.0")).toBe("2.6.0-qol.2");
-    expect(mod.qolVersionLabel("2.6.0")).toBe("v2.6.0-qol.2");
+    expect(mod.qolVersion("2.7.0")).toBe("2.7.0-qol.1");
+    expect(mod.qolVersionLabel("2.7.0")).toBe("v2.7.0-qol.1");
     for (const line of patch.split("\n").filter((l) => l.startsWith("+"))) expect(line).not.toMatch(/\d+\.\d+\.\d+/);
   });
 
-  test("visible label is v2.5.1-qol.2 and never doubles the v or suffix", () => {
-    expect(mod.qolVersionLabel("2.5.1")).toBe("v2.5.1-qol.2");
-    expect(mod.qolVersionLabel("v2.5.1-qol.2")).toBe("v2.5.1-qol.2");
-    expect(mod.qolVersionLabel("local")).toBe("local-qol.2");
+  test("visible label is v2.6.7-qol.1 and never doubles the v or suffix", () => {
+    expect(mod.qolVersionLabel("2.6.7")).toBe("v2.6.7-qol.1");
+    expect(mod.qolVersionLabel("v2.6.7-qol.1")).toBe("v2.6.7-qol.1");
+    expect(mod.qolVersionLabel("local")).toBe("local-qol.1");
   });
 
   test("only display sites use the suffix; OPENCODE_VERSION stays the real base", () => {

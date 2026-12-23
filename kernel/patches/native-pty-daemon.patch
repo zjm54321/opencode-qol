@@ -5,12 +5,12 @@
 # 【改动内容】
 # 1. 离线依赖链接：改造 build.rs，当检测到 OPENCODE_GHOSTTY_LIB_DIR 时直接通过 Nix 构建提供的静态
 #    libghostty-vt.a 进行链接，完全阻断内部未经管理的网络下载与 Git clone 逻辑。
-# 2. 协议升级与生命周期跟踪：基于 OpenCode v2.5.1 Protocol 9 升级至 Protocol Version 10，
+# 2. 协议升级与生命周期跟踪：基于 OpenCode v2.6.7 Protocol 9 升级至 Protocol Version 10，
 #    扩充工具调用来源元数据（tool）、主动停止与进程组杀停（Request::Stop + TerminalProcessGroupKiller）、
 #    超时自动终止与状态追踪（killed, timed_out, termination_error）、Unix PTY 信号捕获、
 #    工具终端非抢占写入授权以及 observer 防误晋升。
-# 3. 合并上游 64db4d9（#69530）：新 pipe 命令创建前释放已退出进程的管道句柄并回收已结束线程，
-#    保留注册信息与输出；复用 TerminalService/TerminalHandle::release_finished 的 joins 与 cancel 字段。
+# 3. 复用 v2.6.7 已合并的 release_finished 与 tests/pipe_exited.rs：
+#    新 pipe 命令创建前释放已退出进程的管道句柄并回收已结束线程，保留注册信息与输出。
 # ==============================================================================
 diff --git a/build.rs b/build.rs
 index 1dbf842..8e9997e 100644
@@ -165,34 +165,6 @@ index 6c1a34b..1f78314 100644
              program,
              args: Vec::new(),
              cwd: env::current_dir()?,
-@@ -329,6 +339,7 @@ impl TerminalService {
-             bail!("output_path must be absolute");
-         }
-         validate_metadata(&request.metadata)?;
-+        self.release_finished();
-         self.insert(|id, order| {
-             TerminalHandle::spawn_pipe(
-                 id,
-@@ -340,6 +351,19 @@ impl TerminalService {
-         })
-     }
- 
-+    /// Exited processes stay registered so their output and exit can still be
-+    /// read, often by hundreds at once. Each starting process frees what the
-+    /// finished ones no longer use, so they hold no pipe and no exited thread.
-+    fn release_finished(&self) {
-+        let Ok(terminals) = self.terminals.lock() else {
-+            return;
-+        };
-+        let terminals: Vec<_> = terminals.values().cloned().collect();
-+        for terminal in terminals {
-+            terminal.release_finished();
-+        }
-+    }
-+
-     fn insert(
-         &self,
-         spawn: impl FnOnce(TerminalId, u64) -> Result<TerminalHandle>,
 @@ -568,6 +592,10 @@ impl TerminalService {
          })
      }
@@ -345,42 +317,6 @@ index 6c1a34b..1f78314 100644
              cancel: Mutex::new(None),
              process: None,
              info,
-@@ -921,6 +998,35 @@ impl TerminalHandle {
-         await_reply(&reply_rx, &self.actor_done)
-     }
- 
-+    /// Joins the worker threads that already ended, which never blocks, and
-+    /// drops the cancel pipe once only the actor is left, as nothing reads it
-+    /// any more. A thread left unjoined keeps its stack after it ends. A
-+    /// shutdown holds `joins` while it waits for its threads, so a busy
-+    /// process is skipped rather than waited for; the next spawn retries it.
-+    fn release_finished(&self) {
-+        let Ok(mut joins) = self.joins.try_lock() else {
-+            return;
-+        };
-+        let Some(handles) = joins.as_mut() else {
-+            return;
-+        };
-+        if !handles.iter().any(JoinHandle::is_finished) {
-+            return;
-+        }
-+        let (finished, running): (Vec<_>, Vec<_>) =
-+            handles.drain(..).partition(JoinHandle::is_finished);
-+        *handles = running;
-+        for handle in finished {
-+            let _ = handle.join();
-+        }
-+        if handles.len() <= 1 {
-+            self.cancel
-+                .lock()
-+                .unwrap_or_else(|poisoned| poisoned.into_inner())
-+                .take();
-+        }
-+    }
-+
-     fn shutdown(&self) -> Result<()> {
-         // Keep this guard through the joins: concurrent shutdown callers must
-         // not return early or signal the child again after it has been reaped.
 @@ -960,6 +1066,10 @@ fn new_info(
      group_id: &str,
  ) -> ProcessInfo {
@@ -824,72 +760,6 @@ index 97f40b1..52dbef2 100644
              program: "/bin/sh".into(),
              args: vec!["-c".into(), "exec cat".into()],
              cwd: env::current_dir().unwrap(),
-diff --git a/tests/pipe_exited.rs b/tests/pipe_exited.rs
-new file mode 100644
-index 0000000..3e818c5
---- /dev/null
-+++ b/tests/pipe_exited.rs
-@@ -0,0 +1,60 @@
-+//! An exited pipe process stays registered for its output and exit status, but must not keep the pipes and threads
-+//! it ran with. Its own binary, so no other test opens descriptors while these are counted.
-+#![cfg(unix)]
-+
-+use std::collections::HashMap;
-+use std::env;
-+use std::path::PathBuf;
-+
-+use opencode_pty::service::{CreatePipe, PipeMetadata, ProcessMode, TerminalService};
-+
-+fn open_descriptors() -> usize {
-+    std::fs::read_dir("/dev/fd").expect("/dev/fd").count()
-+}
-+
-+fn exit_now(output: PathBuf) -> CreatePipe {
-+    CreatePipe {
-+        program: "/bin/sh".to_string(),
-+        args: vec!["-c".to_string(), "exit 0".to_string()],
-+        cwd: env::current_dir().expect("cwd"),
-+        env: HashMap::from([("PATH".to_string(), env::var("PATH").unwrap_or_default())]),
-+        group_id: "pipe".to_string(),
-+        output_path: output,
-+        metadata: PipeMetadata::new(),
-+    }
-+}
-+
-+#[test]
-+fn exited_pipe_processes_stay_listed_without_holding_their_pipes() {
-+    let directory = env::temp_dir().join(format!(
-+        "opencode-pty-exited-{:032x}",
-+        rand::random::<u128>()
-+    ));
-+    std::fs::create_dir_all(&directory).unwrap();
-+    let service = TerminalService::default();
-+    let run = |index: usize| {
-+        let info = service
-+            .create_pipe(exit_now(directory.join(format!("{index}.out"))))
-+            .unwrap();
-+        service.wait(info.id).unwrap().recv().unwrap();
-+    };
-+    // The first spawn sets up what every later one shares.
-+    run(0);
-+    let before = open_descriptors();
-+    for index in 1..=40 {
-+        run(index);
-+    }
-+    let after = open_descriptors();
-+    assert_eq!(
-+        service.list(ProcessMode::Pipe).unwrap().len(),
-+        41,
-+        "every exited process stays listed"
-+    );
-+    // The newest processes may still be finishing; the other 38 hold nothing.
-+    assert!(
-+        after <= before + 3,
-+        "{} descriptors grew to {after} after 40 exits",
-+        before
-+    );
-+    let _ = std::fs::remove_dir_all(&directory);
-+}
 diff --git a/tests/service.rs b/tests/service.rs
 index 53d0706..4f4ce56 100644
 --- a/tests/service.rs

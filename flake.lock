@@ -230,16 +230,16 @@
     "oh-my-opencode-slim-src": {
       "flake": false,
       "locked": {
-        "lastModified": 1796326833,
-        "narHash": "sha256-njNm7dp2G23rZRIy8thNLOlA112OHDq0LWL0+cudbvY=",
+        "lastModified": 1797943657,
+        "narHash": "sha256-cvDkU01Eq1z+FcYbMa9aVvU+7iZPSv9sp1nLRqzunXw=",
         "owner": "alvinunreal",
         "repo": "oh-my-opencode-slim",
-        "rev": "6123b1c7819ad70e629a1a9926b23c65a8e7f846",
+        "rev": "623eb319b13be2dd62f36cf89874f24b17b178f1",
         "type": "github"
       },
       "original": {
         "owner": "alvinunreal",
-        "ref": "v3.0.9",
+        "ref": "v3.0.10",
         "repo": "oh-my-opencode-slim",
         "type": "github"
       }
@@ -249,16 +249,16 @@
         "nixpkgs": "nixpkgs"
       },
       "locked": {
-        "lastModified": 1796841475,
-        "narHash": "sha256-X+eH+8sXI22E69d5zDWLtISmPag/T/32Q8qt7euEM2c=",
+        "lastModified": 1797928588,
+        "narHash": "sha256-pkiPyOek0zTL6rzXarDC2mvJOozJckXx/H6IpHxELoc=",
         "owner": "anomalyco",
         "repo": "opencode",
-        "rev": "d98c6c183c72d0f9aa66108721b2a27c04936df2",
+        "rev": "e78283a2217c8c7501c5b45a4687ab1781f8e8c2",
         "type": "github"
       },
       "original": {
         "owner": "anomalyco",
-        "ref": "v2.5.1",
+        "ref": "v2.6.7",
         "repo": "opencode",
         "type": "github"
       }

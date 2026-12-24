@@ -1,5 +1,18 @@
 # Native behavior, safety and Fluent design
 
+## Task fit: proactive, not decorative
+
+Proactively render a compact `native_ui` card when visual structure or interactivity materially improves the answer, even without an explicit request for a card. The tool is for primary agents in FluentCode only. Emit at most one focused card per turn; never put decorative boxes around plain text or duplicate the answer in both prose and a card.
+
+- **DO:** Compare options/plans side by side when tradeoffs benefit from aligned fields.
+- **DO:** Offer an interactive calculator or what-if slider when changing an input helps the user understand the result.
+- **DO:** Collect several related values in a multi-field form or track actionable items in a checklist; make inputs affect a visible result or explicit submission.
+- **DO:** Use structured metrics/dashboards/charts/tables for data worth scanning, step-by-step plans for meaningful stages, and maps/media when location or playback helps the task.
+- **DON'T:** Render a card for a short factual answer ("What port does HTTPS use?"), a normal explanation ("Explain a closure"), or ordinary prose that gains nothing from controls or structure.
+- **DON'T:** Turn code edits, debugging logs, terminal work or a short status update into UI. More panels do not make a better answer.
+
+Simple cards use the tool description's inline quick-ref without a first-call skill prerequisite. Load the `native-ui` skill on demand for advanced components (`Map`, `Svg`, `Carousel`, `Flashcard`, `Timer`, `Video`, `Audio`, `Popover`, etc.), unfamiliar props or validation-error recovery; consult only the relevant references.
+
 ## Loading and external actions
 
 - **Image / ImageGallery:** use user/tool-provided absolute HTTPS URLs. Full URLs appear before an explicit click-to-load; images never auto-fetch. `ImageGallery` accepts 1–12 images, with an 8 MB limit per image, and opens a full-size native viewer from its preview. Do not invent an image-search fallback.
@@ -10,7 +23,7 @@
 - **@OpenUrl / Link:** display the full absolute HTTP(S) URL and ask the user to confirm before opening it. Do not use `file:`, `javascript:`, `data:`, shell URLs or credentials.
 - **@ToAssistant:** the click sends through FluentCode's normal guarded composer. If the assistant is busy, the message is queued. Current form state accompanies the request; do not imply that clicking has already completed a task or bypasses permissions.
 
-Cards cannot run commands or edit files. Native image/map/media loaders and confirmed links are the supported external surfaces, not general-purpose network access by the card program. `Svg` draws native shapes without loading external resources; `Code` only displays/copies code.
+Cards contain no HTML/WebView/scripts and cannot run commands or edit files. Native image/map/media loaders and confirmed links are the supported external surfaces, not general-purpose network access by the card program. `Query`, `Mutation` and `@Run` are unsupported and show **未支持**; use local state or an explicit assistant submission instead. `Svg` draws native shapes without loading external resources; `Code` only displays/copies code.
 
 ## Maps and coordinates
 
@@ -28,4 +41,4 @@ The user's Settings select OSM (default), AMap (with GCJ-02 conversion), TianDiT
 - Charts accept row objects and named series. Limit series to what helps the comparison (maximum 8). Percent data is expressed as 45, not 0.45; currency uses an ISO code such as USD or EUR.
 - Put visible text in the user's language, including labels, choices, loading context, units and footers. Keep assistant-submission messages short and in that language too.
 
-Use controls to support the user's requested interaction. Plain prose and code belong in ordinary chat even though `Text`, `Markdown` and `Code` can accompany an actual card.
+Use controls to support a task-relevant interaction, not decoration. Plain prose and code belong in ordinary chat even though `Text`, `Markdown` and `Code` can accompany a useful structured or interactive card.

@@ -86,15 +86,49 @@ describe("native_ui official parser validation", () => {
     for (const chunk of source.match(/.{1,7}|\n/g) ?? []) stream.push(chunk);
     expect(stream.getResult(true)).toEqual(createParser(librarySchema, library.root).parse(source));
   });
-  test("manifest preserves the ordered catalog and the lean tool description routes to the skill", async () => {
+  test("manifest preserves the ordered catalog", async () => {
     expect(await Bun.file(new URL("../plugins/native-ui/catalog.json", import.meta.url)).json()).toEqual(catalogManifest());
     expect(catalogManifest().components.Slider.props.map(prop => prop.name)).toEqual(["value", "min", "max", "step", "label", "unit", "marks"]);
     expect(catalogManifest().components.Input.props[0].reactive).toBe(true);
-    expect(description).toContain("@ToAssistant");
-    expect(description).toContain("ordinary prose");
-    expect(description).toContain("未支持");
-    expect(description).toContain("Load the native-ui skill before your first native_ui call");
-    expect(description.length).toBeLessThan(2_000);
+  });
+  test("the inline quick-ref matches every catalog prop in positional order, including optionality", async () => {
+    const catalog = await Bun.file(new URL("../plugins/native-ui/catalog.json", import.meta.url)).json() as ReturnType<typeof catalogManifest>;
+    const signatures = [...description.matchAll(/^(\w+)\(([^)]*)\)$/gm)];
+    expect(signatures.map(match => match[1])).toEqual(["Col", "Row", "Card", "Title", "Text", "Caption", "Badge", "Divider", "Table", "Chart", "Input", "Select", "Slider", "Checkbox", "Button"]);
+    for (const [, name, props] of signatures) {
+      const component = catalog.components[name!]!;
+      expect(props).toBe(component.props.map(prop => `${prop.name}${prop.required ? "" : "?"}`).join(", "));
+    }
+    expect(description).toContain("@Set($state, expression)");
+    expect(description).toContain("@Reset($state, ...)");
+    expect(description).toContain("@ToAssistant(shortMessage, context?)");
+    expect(description).toContain("null skips an optional prop");
+    expect(description).toContain("Bind Input/Select/Slider value and Checkbox checked to $vars");
+    const example = description.split("Example (3 lines):\n")[1]!.split("\nNo HTML")[0]!;
+    expect(example.split("\n")).toHaveLength(3);
+    expect(validateSource(example)).toMatchObject({ ok: true });
+    expect(description.length).toBeLessThan(4_000);
+  });
+  test("the tool description proactively selects useful cards without a first-call skill barrier", () => {
+    for (const text of ["Proactively render a compact card", "visual structure or interactivity materially improves the answer", "even without an explicit request", "side-by-side option/plan comparisons", "interactive calculators/what-if sliders", "multi-field forms/checklists", "structured metrics/dashboards/charts/tables", "step-by-step plans", "maps/media", "plain Markdown/prose", "short factual answers", "normal explanations", "code edits", "debugging logs", "terminal work", "at most one focused card per turn", "never put decorative boxes around plain text", "no skill load is required first", "Load the native-ui skill on demand", "recovery from a validation error"]) expect(description).toContain(text);
+    for (const name of ["Map", "Svg", "Carousel", "Flashcard", "Timer", "Video", "Audio", "Popover"]) expect(description).toContain(name);
+    expect(description).not.toMatch(/user-requested|unsolicited|before your first native_ui call/);
+  });
+  test("proactive guidance preserves primary-agent, external loading and action safety", async () => {
+    const skill = await Bun.file(new URL("SKILL.md", skillRoot)).text();
+    const behavior = await Bun.file(new URL("references/behavior-and-design.md", skillRoot)).text();
+    for (const text of [description, skill, behavior]) {
+      expect(text).toMatch(/primary agents?|\bprimary agent\b/);
+      expect(text).toContain("HTML");
+      expect(text).toContain("WebView");
+      expect(text).toContain("HTTPS");
+      expect(text).toMatch(/explicit click-to-load|user's click|click-to-load/);
+      expect(text).toMatch(/confirmation|confirm before opening/);
+      expect(text).toMatch(/normal (?:guarded )?composer/);
+      expect(text).toMatch(/queued|queues/);
+      expect(text).toContain("cannot run commands or edit files");
+      for (const name of ["Query", "Mutation", "@Run", "unsupported", "未支持"]) expect(text).toContain(name);
+    }
   });
   test("FluentCode embeds a byte-identical catalog and all demos validate on the server", async () => {
     const fluent = process.env.NUI_FLUENTCODE_ROOT ?? "/mnt/c/src/fluentcode-lanes/native-ui-v1";
@@ -169,12 +203,21 @@ describe("native_ui official parser validation", () => {
   test("the skill entrypoint declares the FluentCode tool requirement and links all manuals", async () => {
     const markdown = await Bun.file(new URL("SKILL.md", skillRoot)).text();
     expect(markdown).toMatch(/^---\nname: native-ui\ndescription: .*FluentCode.*native_ui/m);
-    expect(markdown).toContain("before the first native_ui call");
-    expect(markdown).toContain("not for plain answers, code or unsolicited UI");
+    expect(markdown).toContain("no skill load is required first");
+    expect(markdown).toContain("Load this skill on demand");
+    expect(markdown).not.toMatch(/user-requested|unsolicited|before the first native_ui call|do not add interactive UI the user did not ask for/);
     expect(markdown).toContain("normal composer");
     const links = [...markdown.matchAll(/\]\((references\/[^)]+\.md)\)/g)].map(match => match[1]!);
     expect(links.sort()).toEqual(["references/behavior-and-design.md", "references/components.md", "references/error-recovery.md", "references/examples.md", "references/language.md"]);
     for (const link of links) expect(await Bun.file(new URL(link, skillRoot)).exists()).toBe(true);
+  });
+  test("skill and behavior guidance agree on task-fit DO / DON'T examples without request gates", async () => {
+    for (const file of ["SKILL.md", "references/behavior-and-design.md"]) {
+      const markdown = await Bun.file(new URL(file, skillRoot)).text();
+      for (const text of ["Proactively render a compact", "visual structure or interactivity materially improves the answer", "even without an explicit request for a card", "at most one focused card per turn", "never put decorative boxes around plain text", "**DO:**", "**DON'T:**", "what-if slider", "multi-field form", "checklist", "structured metrics/dashboards/charts/tables", "step-by-step plan", "Maps/media", "What port does HTTPS use?", "closure", "code edits", "debugging logs", "terminal work"]) expect(markdown.toLowerCase()).toContain(text.toLowerCase());
+      for (const name of ["Map", "Svg", "Carousel", "Flashcard", "Timer", "Video", "Audio", "Popover"]) expect(markdown).toContain(name);
+      expect(markdown).not.toMatch(/user-requested|unsolicited|before (?:the|your) first (?:native_ui call|card)|user did not ask for|user's requested interaction/);
+    }
   });
 });
 

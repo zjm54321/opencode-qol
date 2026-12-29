@@ -14,6 +14,7 @@ import cuaWindows from "./plugins/cua-windows/src/index.ts"
 import bundledMcp from "./plugins/bundled-mcp/src/index.ts"
 import nativeUi from "./plugins/native-ui/src/index.ts"
 import uncensored from "./plugins/uncensored/src/index.ts"
+import persona from "./plugins/persona/src/index.ts"
 
 function adapt(definition: EffectPlugin | PromisePlugin): EffectPlugin {
   const plugin = "effect" in definition ? definition : fromPromise(definition)
@@ -27,6 +28,7 @@ function adapt(definition: EffectPlugin | PromisePlugin): EffectPlugin {
 // pre phase (matching upstream external-plugin placement) so ConfigAgentPlugin
 // in post applies global permissions (e.g. external_directory allowlists) and
 // user agent overrides to every OMO agent. Remaining QoL plugins run after post.
+// Persona runs after uncensored so it can rewrite the already-injected head.
 // CUA installs its visibility baseline after the other agent transforms.
 export const QolPlugins: readonly EffectPlugin[] = [
   bundledMcp,
@@ -39,6 +41,7 @@ export const QolPlugins: readonly EffectPlugin[] = [
   desktopBridge,
   nativeUi,
   uncensored,
+  persona,
   cuaWindows,
 ].map(adapt)
 

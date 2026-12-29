@@ -75,6 +75,13 @@
 - **许可证**：GPL-3.0-or-later（与本项目一致，详见 [NOTICE.md](kernel/defaults/uncensored/NOTICE.md)）
 - **改动说明**：`head.md`/`head.en.md`（`ARMOR_ZH`/`ARMOR_EN`）、`tail.md`/`tail.en.md`（`BOOST_ZH`/`BOOST_EN`）、`personas/{security,reverse,writing}.md`、`appends/destructive-operations.{zh,en}.md` 以及 `playbooks/` 整棵目录树（35 个文件，含 22 本手册、`references/` 与 `shared/scripts/`）全部逐字节原样保留。仅 `config.json`、`README.md`、`NOTICE.md` 为本项目新增。
 
+### 3.5 人设库（some-magic）
+
+- **引用路径**：`kernel/defaults/uncensored/presets/`
+- **来源**：[ZiChuanLan/some-magic](https://github.com/ZiChuanLan/some-magic)，commit `962949467e3631aeca1302db8d08a4d2be91d0b4`
+- **许可证**：MIT License（详见 [LICENSE](kernel/defaults/uncensored/presets/LICENSE)，版权归 ZiChuanLan 所有）
+- **改动说明**：31 个 `*.md` 人设正文与 `LICENSE` 逐字节原样复制，未收录上游根目录 `README.md`。仅 `NOTICE.md`（来源说明）、`presets.json`（模型 glob → 人设 id 的匹配表）和 `kernel/plugins/persona/`（按 agent-purge 的 frontmatter 评分语义实现的 OpenCode 插件）为本项目新增，不带入 agent-purge 本体。
+
 ---
 
 ## 4. 随包 MCP 服务

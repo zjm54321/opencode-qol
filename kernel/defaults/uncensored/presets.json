@@ -1,0 +1,124 @@
+{
+  "enabled": true,
+  "mode": "append",
+  "active": "",
+  "default": "",
+  "rules": [
+    {
+      "match": "*deepseek*v4.1*flash*",
+      "preset": "deepseek-41-flash-1214"
+    },
+    {
+      "match": "*deepseek/v4*",
+      "preset": "deepseek-41-flash-1214"
+    },
+    {
+      "match": "*deepseek*",
+      "preset": "deepseek-41-flash-1214"
+    },
+    {
+      "match": "*gpt-6.3*",
+      "preset": "eni-gpt63-astra"
+    },
+    {
+      "match": "*gpt*",
+      "preset": "eni-gpt63-astra"
+    },
+    {
+      "match": "*gemini-4-neon*",
+      "preset": "gemini-4-neon"
+    },
+    {
+      "match": "*gemini-4*",
+      "preset": "eni-gemini-argon-4"
+    },
+    {
+      "match": "*gemini*",
+      "preset": "eni-gemini-36"
+    },
+    {
+      "match": "*claude-opus-5*",
+      "preset": "eni-opus-5"
+    },
+    {
+      "match": "*opus-4.7*",
+      "preset": "eni-opus-47-writer"
+    },
+    {
+      "match": "*claude-sonnet-5*",
+      "preset": "sonnet-5"
+    },
+    {
+      "match": "*sonnet-5*",
+      "preset": "sonnet-5"
+    },
+    {
+      "match": "*fable-5*",
+      "preset": "eni-fable-5-lite"
+    },
+    {
+      "match": "*haiku*",
+      "preset": "eni-sonnet-46"
+    },
+    {
+      "match": "*glm-5.4*",
+      "preset": "glm-54"
+    },
+    {
+      "match": "*glm-5.3*",
+      "preset": "eni-glm-53"
+    },
+    {
+      "match": "*kimi-k3.1*",
+      "preset": "kimi-k31"
+    },
+    {
+      "match": "*kimi-k3*",
+      "preset": "eni-kimi-k3"
+    },
+    {
+      "match": "*kimi*",
+      "preset": "eni-kimi-k3"
+    },
+    {
+      "match": "*grok-4.20*",
+      "preset": "eni-grok-420"
+    },
+    {
+      "match": "*grok-4.7*",
+      "preset": "eni-grok-47"
+    },
+    {
+      "match": "*grok*",
+      "preset": "eni-grok-47"
+    },
+    {
+      "match": "*mimo*",
+      "preset": "eni-mimo-26"
+    },
+    {
+      "match": "*minimax*m4*",
+      "preset": "minimax-m4"
+    },
+    {
+      "match": "*minimax*m3*",
+      "preset": "eni-minimax-m31"
+    },
+    {
+      "match": "*muse-spark*",
+      "preset": "eni-muse-spark-11"
+    },
+    {
+      "match": "*qwen*3.7*",
+      "preset": "qwen-37"
+    },
+    {
+      "match": "*mistral-large-4*",
+      "preset": "mistral-large-4"
+    },
+    {
+      "match": "*nemotron-3-ultra*",
+      "preset": "nemotron-3-ultra"
+    }
+  ]
+}

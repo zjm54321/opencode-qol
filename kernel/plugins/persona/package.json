@@ -1,0 +1,11 @@
+{
+  "name": "opencode-persona",
+  "version": "0.1.0",
+  "description": "Model-matched persona library for the uncensored primary agent, ported from agent-purge's resolution semantics",
+  "displayName": "Persona Library",
+  "private": true,
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "main": "./src/index.ts",
+  "exports": "./src/index.ts"
+}
